@@ -68,7 +68,7 @@ Lo que se puede decodificar depende de cómo esté compilado FFmpeg. Se detecta 
 
 ## Alias por formato
 
-Se instalan como enlaces simbólicos (copias en Windows): `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND` y `FLACtoVSND`. Cualquier nombre `<FMT>toVTEX` (imagen) o `<FMT>toVSND` (sonido), en mayúsculas o minúsculas, fija el formato de entrada; `-f` lo anula. Ninguno coincide con los nombres de las herramientas oficiales.
+Se instalan como enlaces simbólicos (copias en Windows): `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND`, `FLACtoVSND` y `M4AtoVSND`. Cualquier nombre `<FMT>toVTEX` (imagen) o `<FMT>toVSND` (sonido), en mayúsculas o minúsculas, fija el formato de entrada; `-f` lo anula. Ninguno coincide con los nombres de las herramientas oficiales.
 
 ## Comparación con los conversores oficiales
 

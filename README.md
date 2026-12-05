@@ -68,7 +68,7 @@ What can actually be decoded depends on how your FFmpeg was built. Detection goe
 
 ## Format-named aliases
 
-Installed as symlinks (copies on Windows): `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND` and `FLACtoVSND`. Any `<FMT>toVTEX` (image) or `<FMT>toVSND` (sound) name works, in any letter case, and fixes the input format; `-f` overrides it. None of these collide with the stock tool names.
+Installed as symlinks (copies on Windows): `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND`, `FLACtoVSND` and `M4AtoVSND`. Any `<FMT>toVTEX` (image) or `<FMT>toVSND` (sound) name works, in any letter case, and fixes the input format; `-f` overrides it. None of these collide with the stock tool names.
 
 ## Compared with the stock converters
 

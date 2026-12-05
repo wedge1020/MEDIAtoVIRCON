@@ -68,7 +68,7 @@ Ce qui peut être décodé dépend de la compilation de votre FFmpeg. La détect
 
 ## Alias par format
 
-Installés comme liens symboliques (copies sous Windows) : `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND` et `FLACtoVSND`. Tout nom `<FMT>toVTEX` (image) ou `<FMT>toVSND` (son), quelle que soit la casse, fixe le format d'entrée ; `-f` l'emporte. Aucun ne reprend le nom d'un outil officiel.
+Installés comme liens symboliques (copies sous Windows) : `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND`, `FLACtoVSND` et `M4AtoVSND`. Tout nom `<FMT>toVTEX` (image) ou `<FMT>toVSND` (son), quelle que soit la casse, fixe le format d'entrée ; `-f` l'emporte. Aucun ne reprend le nom d'un outil officiel.
 
 ## Par rapport aux convertisseurs officiels
 

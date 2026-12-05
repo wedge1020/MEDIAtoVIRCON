@@ -30,7 +30,7 @@ PKGS        = libavformat libavcodec libswscale libswresample libavutil
 OBJ         = $(addprefix $(BUILD)/,main.o formats.o util.o image.o sound.o)
 HDRS        = $(wildcard $(INC)/*.h)
 ALIASES    ?= PNGtoVTEX JPGtoVTEX JPEGtoVTEX GIFtoVTEX BMPtoVTEX TGAtoVTEX \
-              WAVtoVSND MP3toVSND OGGtoVSND FLACtoVSND
+              WAVtoVSND MP3toVSND OGGtoVSND FLACtoVSND M4AtoVSND
 
 PKG_CFLAGS  = $(shell $(PKG_CONFIG) --cflags $(PKGS))
 PKG_LIBS    = $(shell $(PKG_CONFIG) --libs $(PKGS)) -lm
