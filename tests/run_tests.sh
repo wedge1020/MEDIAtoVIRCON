@@ -15,10 +15,10 @@ deny()  { name=$1; shift; if "$@" >log 2>&1; then bad "$name (succeeded)"; else 
 hex() { od -An -v -tx1 "$1" | tr -d ' \n'; }
 is() { got=$(hex "$2"); if [ "$got" = "$3" ]; then ok; else bad "$1: $got"; fi; }
 # helpers for what differs between systems: OpenBSD's head has no -c, and od
-# pads its numbers with spaces (macOS) or zeros (OpenBSD)
+# pads its numbers with spaces (macOS, which adds a blank line) or zeros (OpenBSD)
 first() { dd if="$1" bs="$2" count=1 2>/dev/null; }              # first N bytes of a file
 zeros() { first /dev/zero "$1"; }                                # N zero bytes
-size_of() { od -An -tu4 -j8 -N8 "$1" | awk '{ print $1 + 0 "x" $2 + 0 }'; }
+size_of() { od -An -tu4 -j8 -N8 "$1" | awk 'NF { print $1 + 0 "x" $2 + 0; exit }'; }
 V32VTEX=5633322d56544558
 V32VSND=5633322d56534e44
 
