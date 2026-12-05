@@ -12,6 +12,7 @@
 #define PROGNAME           "MEDIAtoVIRCON"
 #define V32_TEXTURE_SIDE   1024                   /* largest texture width/height */
 #define V32_MAX_SAMPLES    (256u * 1024 * 1024)   /* all sounds of one cartridge  */
+#define V32_BIOS_SAMPLES   (1024u * 1024)         /* the BIOS sound               */
 #define V32_NATIVE_RATE    44100
 
 typedef enum { KIND_IMAGE, KIND_SOUND } media_kind;
@@ -30,6 +31,7 @@ typedef struct {
     int         width, height;   /* -s WxH; 0 = keep the input's                 */
     int         fit;             /* --fit: shrink to fit within a texture        */
     int         point;           /* --filter point (else lanczos)                */
+    int         bios;            /* --bios: apply the BIOS sound limit          */
     long        frame;           /* --frame: which image of a multi-image file   */
 } options;
 

@@ -23,6 +23,7 @@ typedef struct {
     int         in_rate, out_rate, in_format, in_channels;
     int16_t    *s;             /* output, always interleaved stereo */
     size_t      n, cap;        /* in sample pairs */
+    size_t      limit;         /* most sample pairs allowed */
 } resampler;
 
 /* convert one decoded frame (NULL: flush) and append it as stereo */
@@ -34,7 +35,7 @@ static int resample(resampler *r, const AVFrame *frame)
     if (room <= 0) return room;
     if (r->n + (size_t)room > r->cap) {
         size_t cap = (r->n + (size_t)room) * 2;
-        size_t most = (size_t)V32_MAX_SAMPLES + (size_t)room;
+        size_t most = r->limit + (size_t)room;
         if (cap > most && r->n + (size_t)room <= most) cap = most;
         int16_t *p = realloc(r->s, cap * 4);
         if (!p) return AVERROR(ENOMEM);
@@ -49,7 +50,7 @@ static int resample(resampler *r, const AVFrame *frame)
     if (r->channels == 1)      /* mono goes to both sides at full volume, in place */
         for (int i = got - 1; i >= 0; i--) dst[2 * i] = dst[2 * i + 1] = dst[i];
     r->n += (size_t)got;
-    return r->n > V32_MAX_SAMPLES ? AVERROR(EFBIG) : 0;
+    return r->n > r->limit ? AVERROR(EFBIG) : 0;
 }
 
 static int setup(resampler *r, const AVFrame *frame, int want_rate)
@@ -104,7 +105,7 @@ int convert_sound(const char *in, const char *out, const media_format *f, const 
     AVPacket *pkt = NULL;
     AVFrame *frame = NULL;
     AVDictionary *opts = NULL;
-    resampler r = { 0 };
+    resampler r = { .limit = o->bios ? V32_BIOS_SAMPLES : V32_MAX_SAMPLES };
     const AVCodec *codec = NULL;
     char *url = NULL;
     int err, rc = 1, stream, bad = 0;
@@ -144,7 +145,8 @@ int convert_sound(const char *in, const char *out, const media_format *f, const 
     if (err == AVERROR_EOF || err >= 0) err = decode(dec, NULL, frame, &r, o->rate);
     if (err >= 0) err = resample(&r, NULL);
     if (err == AVERROR(EFBIG)) {
-        diag("\"%s\" is longer than a whole cartridge's sound memory (%u samples)", in, V32_MAX_SAMPLES);
+        diag("\"%s\" is longer than %s (%zu samples)", in,
+             o->bios ? "a BIOS sound may be" : "a whole cartridge's sound memory", r.limit);
         goto done;
     }
     if (err < 0) { av_fail("decode", in, err); goto done; }

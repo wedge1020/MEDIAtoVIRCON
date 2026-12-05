@@ -56,6 +56,7 @@ JPEGtoVTEX photo.jpg                    # format tiré du nom du programme
 | `--fit` | réduire ce qui dépasse 1024x1024, en gardant les proportions |
 | `--filter lanczos\|point` | filtre de redimensionnement (lanczos par défaut) |
 | `--frame <n>` | image d'un fichier qui en contient plusieurs, à partir de 0 |
+| `--bios` | appliquer la limite du son de BIOS (1048576 échantillons) |
 | `-r <rate>` | fréquence de sortie (44100 par défaut ; 0 garde celle d'entrée) |
 | `-v, -h, --version` | mode détaillé, aide, versions |
 
@@ -75,7 +76,7 @@ Installés comme liens symboliques (copies sous Windows) : `PNGtoVTEX`, `JPGtoVT
 
 ## Limites et remarques
 
-- Les textures font au plus 1024x1024 ; les sons contiennent de 1 à 268435456 échantillons (la limite pour tous les sons d'une cartouche réunis). Une cartouche accepte aussi au plus 256 textures et 1024 sons, et les sons de BIOS 1048576 échantillons : le convertisseur, qui travaille fichier par fichier, ne le vérifie pas.
+- Les textures font au plus 1024x1024 ; les sons contiennent de 1 à 268435456 échantillons (la limite pour tous les sons d'une cartouche réunis). Une cartouche accepte aussi au plus 256 textures et 1024 sons : le convertisseur, qui travaille fichier par fichier, ne vérifie pas ces totaux. Un son de BIOS fait au plus 1048576 échantillons : `--bios` l'impose.
 - Les images 16 bits gardent l'octet de poids fort de chaque échantillon. Les couleurs JPEG et WebP avec perte peuvent différer légèrement d'autres décodeurs.
 - Le WebP animé nécessite FFmpeg 9.0 ou plus récent.
 - Les fréquences autres que 44100 Hz sont acceptées, avec un avertissement.

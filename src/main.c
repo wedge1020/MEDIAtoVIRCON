@@ -28,6 +28,7 @@ static void usage(void)
          "  --filter <f>         Resizing filter: lanczos (default) or point\n"
          "  --frame <n>          Frame of a GIF, ICO or animated WebP, from 0 (default 0)\n"
          "Sounds:\n"
+         "  --bios               Enforce the BIOS sound limit: 1048576 samples\n"
          "  -r <rate>            Output sample rate, 1000-100000 Hz (default 44100,\n"
          "                       Vircon32's own); 0 keeps the input's rate\n"
          "Run under the name <FMT>toVTEX or <FMT>toVSND (PNGtoVTEX, WAVtoVSND, ...) the\n"
@@ -126,6 +127,7 @@ static int run(int argc, char **argv)
         else if (!strcmp(a, "--identify")) identify = 1;
         else if (!strcmp(a, "-v")) o.verbose = 1;
         else if (!strcmp(a, "--fit")) o.fit = image_opt = 1;
+        else if (!strcmp(a, "--bios")) o.bios = 1;      /* textures: same limit as ever */
         else if (!strcmp(a, "-o")) output = NEXT();
         else if (!strcmp(a, "-f") || !strcmp(a, "--format")) {
             v = NEXT();

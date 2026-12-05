@@ -65,6 +65,18 @@ check lanczos "$M" -s 2x1 -o l.vtex d.pgm
 is lanczos-bytes l.vtex ${V32VTEX}0200000001000000121212ff121212ff
 printf 'RIFF\044\000\000\000WAVEfmt \020\000\000\000\001\000\001\000\104\254\000\000\210\130\001\000\002\000\020\000data\000\000\000\000' >none.wav
 deny empty-sound "$M" none.wav
+# --bios: 1048576 samples fit, one more does not (8-bit mono; sizes in the header)
+bioswav() {  # bioswav FILE RIFFSIZE DATASIZE(4 octal bytes) BYTES
+    printf "RIFF$2WAVEfmt \\020\\000\\000\\000\\001\\000\\001\\000\\104\\254\\000\\000\\104\\254\\000\\000\\001\\000\\010\\000data$3" >"$1"
+    head -c "$4" /dev/zero >>"$1"
+}
+bioswav fits.wav '\044\000\020\000' '\000\000\020\000' 1048576
+bioswav over.wav '\046\000\020\000' '\001\000\020\000' 1048577
+printf '\000' >>over.wav
+check bios-fits "$M" --bios fits.wav
+deny bios-over "$M" --bios over.wav
+check no-bios "$M" over.wav
+check bios-image "$M" --bios p.ppm
 check resize "$M" -s 4x2 --filter point -o r.vtex p.ppm
 [ "$(wc -c <r.vtex | tr -d ' ')" = 48 ] && ok || bad resize-size
 check several "$M" p.ppm m.wav
