@@ -1,0 +1,57 @@
+.TH MEDIAtoVIRCON 1 "2026-12-05" "MEDIAtoVIRCON 20261205-dev" "Vircon32 tools"
+.SH NAME
+MEDIAtoVIRCON \- convert images and sounds for the Vircon32 fantasy console
+.SH SYNOPSIS
+.B MEDIAtoVIRCON
+[\fIoptions\fR] \fIfile\fR...
+.SH DESCRIPTION
+Converts images to Vircon32 textures (VTEX, 8-bit RGBA, at most 1024x1024) and
+sounds to Vircon32 sounds (VSND, 16-bit stereo, 44100 Hz by default).  The input
+format is detected from the file's contents, or its extension.  Images and sounds are read with FFmpeg.
+A sound holds at most 268435456 samples.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Show help.
+.TP
+.B \-\-version
+Show the program and library versions.
+.TP
+.BI \-o " file"
+Output file (one input only).
+.TP
+.BI \-f " format\fR, \fP" \-\-format " format"
+Read the input as \fIformat\fR; \fBauto\fR detects.  \fB\-\-png\fR, \fB\-\-wav\fR
+and so on are shorthand.
+.TP
+.B \-\-list\-formats
+List the input formats.
+.TP
+.B \-\-identify
+Only report each input's format.
+.TP
+.B \-v
+Verbose.
+.TP
+.BI \-s " W\fRx\fPH"
+Resize an image to W by H.
+.TP
+.B \-\-fit
+Shrink an oversized image to fit a texture, keeping proportions.
+.TP
+.BI \-\-filter " name"
+\fBlanczos\fR (default) or \fBpoint\fR.
+.TP
+.BI \-\-frame " n"
+Frame of a multi-image file, from 0.
+.TP
+.BI \-r " rate"
+Output sample rate, 1000\-100000; 0 keeps the input's.
+.SH FORMAT NAMES
+Run under the name \fIFORMAT\fBtoVTEX\fR (images) or \fIFORMAT\fBtoVSND\fR
+(sounds), for instance \fBJPEGtoVTEX\fR, the input is read as that format unless \fB\-f\fR
+says otherwise.
+.SH EXIT STATUS
+0 if every input was converted, 1 otherwise.
+.SH SEE ALSO
+.BR ffmpeg (1)

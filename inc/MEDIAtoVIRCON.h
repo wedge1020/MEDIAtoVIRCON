@@ -1,0 +1,59 @@
+/* MEDIAtoVIRCON: convert images to Vircon32 textures (VTEX) and sounds to
+ * Vircon32 sounds (VSND).  Shared declarations. */
+#ifndef MEDIATOVIRCON_H
+#define MEDIATOVIRCON_H
+
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+
+#define  VERSION  "20261205-dev"
+
+#define PROGNAME           "MEDIAtoVIRCON"
+#define V32_TEXTURE_SIDE   1024                   /* largest texture width/height */
+#define V32_MAX_SAMPLES    (256u * 1024 * 1024)   /* all sounds of one cartridge  */
+#define V32_NATIVE_RATE    44100
+
+typedef enum { KIND_IMAGE, KIND_SOUND } media_kind;
+
+typedef struct {
+    const char *name;     /* canonical name, as given to -f                      */
+    const char *aliases;  /* space separated: other names and file extensions    */
+    media_kind  kind;
+    const char *decoder;  /* FFmpeg decoder (images) or demuxer (sounds, GIF, ICO) */
+    const char *desc;
+} media_format;
+
+typedef struct {
+    int         verbose;
+    int         rate;            /* output sample rate; 0 = keep the input's     */
+    int         width, height;   /* -s WxH; 0 = keep the input's                 */
+    int         fit;             /* --fit: shrink to fit within a texture        */
+    int         point;           /* --filter point (else lanczos)                */
+    long        frame;           /* --frame: which image of a multi-image file   */
+} options;
+
+/* formats.c */
+extern const media_format formats[];
+extern const size_t       nformats;
+const media_format *format_by_name(const char *name);
+const media_format *format_by_extension(const char *path);
+const media_format *format_by_content(const unsigned char *d, size_t n);
+const media_format *format_by_program(const char *argv0);
+
+/* util.c */
+void  diag(const char *fmt, ...);                       /* "MEDIAtoVIRCON: error: ..." */
+void  warning(const char *fmt, ...);
+void  av_fail(const char *doing, const char *path, int err);
+FILE *open_utf8(const char *path, const char *mode);
+int   same_file(const char *a, const char *b);
+int   write_output(const char *path, const char *signature,
+                   const uint32_t *fields, size_t nfields,
+                   const void *data, size_t size);
+
+/* image.c, sound.c: both return 0 on success, having printed any error */
+int  convert_image(const char *in, const char *out, const media_format *f, const options *o);
+int  convert_sound(const char *in, const char *out, const media_format *f, const options *o);
+void sound_library_version(char *buf, size_t n);
+
+#endif

@@ -1,0 +1,34 @@
+name: Generate Global Binaries
+
+# Packages for Linux and macOS (they use the system's FFmpeg).
+# Windows builds are left to MSYS2 users: a standalone package would have to
+# carry an FFmpeg build's DLLs and meet their license terms.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libavformat-dev libavcodec-dev libswscale-dev libswresample-dev libavutil-dev
+      - if: runner.os == 'macOS'
+        run: brew install pkgconf ffmpeg
+      - run: cmake -S . -B build-cmake && cmake --build build-cmake && cpack --config build-cmake/CPackConfig.cmake -B packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MEDIAtoVIRCON-${{ matrix.runner }}
+          path: |
+            packages/*.tar.gz
+            packages/*.deb

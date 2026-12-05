@@ -1,0 +1,51 @@
+.TH MEDIAtoVIRCON 1 "2026-12-05" "MEDIAtoVIRCON 20261205-dev" "Vircon32"
+.SH NAME
+MEDIAtoVIRCON \- convertit images et sons pour la console virtuelle Vircon32
+.SH SYNOPSIS
+.B MEDIAtoVIRCON
+[\fIoptions\fR] \fIfile\fR...
+.SH DESCRIPTION
+Convertit les images en textures Vircon32 (VTEX, RGBA 8 bits, 1024x1024 au plus) et les sons en sons Vircon32 (VSND, st\['e]r\['e]o 16 bits, 44100 Hz par d\['e]faut). Le format est d\['e]tect\['e] d'apr\[`e]s le contenu ou l'extension.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Affiche l'aide.
+.TP
+.B \-\-version
+Affiche les versions du programme et des biblioth\[`e]ques.
+.TP
+.BI \-o " file"
+Fichier de sortie (une seule entr\['e]e).
+.TP
+.BI \-f " format"
+Format de l'entr\['e]e ; \fBauto\fR le d\['e]tecte. \fB\-\-png\fR, \fB\-\-wav\fR, etc. sont des raccourcis.
+.TP
+.B \-\-list\-formats
+Liste les formats d'entr\['e]e.
+.TP
+.B \-\-identify
+Indique seulement le format de chaque entr\['e]e.
+.TP
+.B \-v
+Mode d\['e]taill\['e].
+.TP
+.BI \-s " WxH"
+Redimensionne l'image.
+.TP
+.B \-\-fit
+R\['e]duit une image trop grande en gardant les proportions.
+.TP
+.BI \-\-filter " name"
+\fBlanczos\fR (par d\['e]faut) ou \fBpoint\fR.
+.TP
+.BI \-\-frame " n"
+Image d'un fichier qui en contient plusieurs, \[`a] partir de 0.
+.TP
+.BI \-r " rate"
+Fr\['e]quence d'\['e]chantillonnage de sortie, 1000\-100000 ; 0 garde celle d'entr\['e]e.
+.SH NOMS DE FORMAT
+Lanc\['e] sous le nom \fIFORMAT\fBtoVTEX\fR ou \fIFORMAT\fBtoVSND\fR (par exemple \fBJPEGtoVTEX\fR), le programme lit l'entr\['e]e dans ce format, sauf indication contraire de \fB\-f\fR.
+.SH CODE DE RETOUR
+0 si toutes les entr\['e]es ont \['e]t\['e] converties, 1 sinon.
+.SH SEE ALSO
+.BR ffmpeg (1)
