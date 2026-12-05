@@ -14,6 +14,11 @@ check() { name=$1; shift; if "$@" >log 2>&1; then ok; else bad "$name"; cat log;
 deny()  { name=$1; shift; if "$@" >log 2>&1; then bad "$name (succeeded)"; else ok; fi; }
 hex() { od -An -v -tx1 "$1" | tr -d ' \n'; }
 is() { got=$(hex "$2"); if [ "$got" = "$3" ]; then ok; else bad "$1: $got"; fi; }
+# helpers for what differs between systems: OpenBSD's head has no -c, and od
+# pads its numbers with spaces (macOS) or zeros (OpenBSD)
+first() { dd if="$1" bs="$2" count=1 2>/dev/null; }              # first N bytes of a file
+zeros() { first /dev/zero "$1"; }                                # N zero bytes
+size_of() { od -An -tu4 -j8 -N8 "$1" | awk '{ print $1 + 0 "x" $2 + 0 }'; }
 V32VTEX=5633322d56544558
 V32VSND=5633322d56534e44
 
@@ -39,13 +44,13 @@ deny missing "$M" nothing.png
 deny overwrite "$M" -f pnm -o p.ppm p.ppm
 deny two-inputs-one-output "$M" -o z p.ppm m.wav
 deny bad-rate "$M" -r 5 m.wav
-printf 'P5\n1025 1\n255\n' >wide.pgm; head -c 1025 /dev/zero >>wide.pgm
+printf 'P5\n1025 1\n255\n' >wide.pgm; zeros 1025 >>wide.pgm
 deny too-wide "$M" wide.pgm
 check fit "$M" --fit wide.pgm
-printf 'P5\n1 1025\n255\n' >tall.pgm; head -c 1025 /dev/zero >>tall.pgm
+printf 'P5\n1 1025\n255\n' >tall.pgm; zeros 1025 >>tall.pgm
 deny too-tall "$M" tall.pgm
 deny resize-too-big "$M" -s 1025x1 p.ppm
-printf 'P5\n1024 1024\n255\n' >max.pgm; head -c 1048576 /dev/zero >>max.pgm
+printf 'P5\n1024 1024\n255\n' >max.pgm; zeros 1048576 >>max.pgm
 check largest "$M" max.pgm
 # 16-bit samples keep the high byte; resizing a flat picture leaves it unchanged
 printf 'P5\n1 1\n65535\n\022\377' >d.pgm
@@ -54,12 +59,12 @@ is deep-bytes d.vtex ${V32VTEX}0100000001000000121212ff
 # a camera's rotation (EXIF orientation 6) is applied: 8x4 comes out 4x8
 if command -v ffmpeg >/dev/null 2>&1; then
     ffmpeg -loglevel error -f lavfi -i color=red:size=8x4 -frames:v 1 r.jpg
-    { head -c 2 r.jpg
+    { first r.jpg 2
       printf '\377\341\000\042Exif\000\000II\052\000\010\000\000\000\001\000\022\001\003\000\001\000\000\000\006\000\000\000\000\000\000\000'
       tail -c +3 r.jpg; } >rot.jpg
     check exif "$M" rot.jpg
-    got=$(od -An -tu4 -j8 -N8 rot.vtex | tr -s ' ')
-    [ "$got" = " 4 8" ] && ok || bad "exif-size: $got"
+    got=$(size_of rot.vtex)
+    [ "$got" = 4x8 ] && ok || bad "exif-size: $got"
 fi
 check lanczos "$M" -s 2x1 -o l.vtex d.pgm
 is lanczos-bytes l.vtex ${V32VTEX}0200000001000000121212ff121212ff
@@ -68,7 +73,7 @@ deny empty-sound "$M" none.wav
 # --bios: 1048576 samples fit, one more does not (8-bit mono; sizes in the header)
 bioswav() {  # bioswav FILE RIFFSIZE DATASIZE(4 octal bytes) BYTES
     printf "RIFF$2WAVEfmt \\020\\000\\000\\000\\001\\000\\001\\000\\104\\254\\000\\000\\104\\254\\000\\000\\001\\000\\010\\000data$3" >"$1"
-    head -c "$4" /dev/zero >>"$1"
+    zeros "$4" >>"$1"
 }
 bioswav fits.wav '\044\000\020\000' '\000\000\020\000' 1048576
 bioswav over.wav '\046\000\020\000' '\001\000\020\000' 1048577
@@ -108,10 +113,10 @@ if command -v ffmpeg >/dev/null 2>&1; then
     check gif-frame "$M" --frame 2 -o f.vtex a.gif
     deny gif-no-frame "$M" --frame 3 -o f.vtex a.gif
     ffmpeg -loglevel error -f lavfi -i testsrc=size=64x64 -frames:v 1 whole.png
-    head -c 200 whole.png >cut.png
+    first whole.png 200 >cut.png
     deny truncated "$M" -o c.vtex cut.png
     ffmpeg -loglevel error -i whole.png -frames:v 1 whole.tiff
-    head -c 200 whole.tiff >cut.tiff
+    first whole.tiff 200 >cut.tiff
     deny truncated-tiff "$M" -o c.vtex cut.tiff
 fi
 echo "MEDIAtoVIRCON tests: $pass passed, $fail failed"
