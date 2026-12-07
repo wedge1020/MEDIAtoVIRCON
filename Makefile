@@ -11,8 +11,11 @@
 #   make sysinstall make install PREFIX=/usr/local (or the PREFIX you give)
 #   make sysuninstall  the reverse
 #   make mancheck   lint the man pages
-#   make version    stamp the version of inc/MEDIAtoVIRCON.h everywhere it appears;
+#   make version    stamp the version of inc/MEDIAtoVIRCON.h everywhere it appears (the header, the .TH line of the
+#                   man pages, the version line of the three READMEs and of CHANGES.md);
 #                   VERSION=YYYYMMDD-status (or V=) writes that one first [VDATE=YYYY-MM-DD]
+#   make dist       pack what is built (run make first) into MEDIAtoVIRCON-<version>-<os>-<arch>.zip, laid out for
+#                   unpacking into <Program Files>/Vircon32/v32tools (DISTZIP=name, DIST_OS=, DIST_ARCH=; needs zip)
 #   make archive    zip the sources to ../MEDIAtoVIRCON-project-YYYYMMDD.zip
 #
 # Requires: a C compiler, pkg-config and FFmpeg 5.1 or later (libavformat,
@@ -35,11 +38,11 @@ ALIASES    ?= PNGtoVTEX JPGtoVTEX JPEGtoVTEX GIFtoVTEX BMPtoVTEX TGAtoVTEX \
 PKG_CFLAGS  = $(shell $(PKG_CONFIG) --cflags $(PKGS))
 PKG_LIBS    = $(shell $(PKG_CONFIG) --libs $(PKGS)) -lm
 override CFLAGS += -Wall -Wextra -std=gnu11 -I$(INC)
-ifneq ($(filter MINGW% MSYS%,$(shell uname -s)),)
+ifneq ($(or $(filter Windows_NT,$(OS)),$(filter MINGW% MSYS% CLANG% UCRT%,$(shell uname -s))),)
   EXE = .exe
   override LIBS += -lshell32
 endif
-BIN = bin/$(PROJ)$(EXE)
+BIN ?= bin/$(PROJ)$(EXE)
 
 all: $(BIN)
 
@@ -51,7 +54,7 @@ deps:
 	    $(PKG_CONFIG) --print-errors --exists $(PKGS); exit 1; }
 
 $(BIN): $(OBJ)
-	@mkdir -p bin
+	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJ) $(PKG_LIBS) $(LIBS)
 
 $(BUILD)/%.o: $(SRC)/%.c $(HDRS) | deps
@@ -113,7 +116,7 @@ sysuninstall:
 	$(MAKE) uninstall PREFIX=$(SYSPREFIX)
 
 clean:
-	@rm -rvf $(BUILD) bin .*.sw[op] *~ core *.zip *.patch ../$(PROJ)-project.zip ../$(PROJ)-project-[0-9]*.zip
+	@rm -rvf $(BUILD) bin dist .*.sw[op] *~ core *.zip *.patch ../$(PROJ)-project.zip ../$(PROJ)-project-[0-9]*.zip
 
 # ---- version and archive -----------------------------------------------------
 VERSION := $(shell sed -n 's/^\#define[[:space:]]*VERSION[[:space:]]*"\(.*\)".*/\1/p' $(INC)/$(PROJ).h | head -n 1)
@@ -134,10 +137,46 @@ version:
 	@for f in $(ALLMAN); do \
 	    sed "s/^\(\.TH [^\"]*\)\"[^\"]*\" \"$(PROJ) [^\"]*\"/\1\"$(VDATE)\" \"$(PROJ) $(VERSION)\"/" $$f > $$f.tmp && mv $$f.tmp $$f; \
 	done
+	@for f in README.md README.es.md README.fr.md; do \
+	    [ -f "$$f" ] || continue; \
+	    sed '/MEDIAtoVIRCON --version/s/`[0-9]\{8\}-[A-Za-z0-9._]*`/`$(VERSION)`/' "$$f" > "$$f.tmp" && mv "$$f.tmp" "$$f"; \
+	done
+	@sed '/^The version string/s/) is `[^`]*`/) is `$(VERSION)`/' CHANGES.md > CHANGES.md.tmp && mv CHANGES.md.tmp CHANGES.md
 	@echo "$(PROJ) $(VERSION)"
 	@grep -n '^#define  *VERSION' $(INC)/$(PROJ).h; for f in $(ALLMAN); do grep -Hn '^\.TH' $$f; done
+	@grep -Hn 'MEDIAtoVIRCON --version' README.md README.es.md README.fr.md; grep -Hn '^The version string' CHANGES.md
 
 archive: clean
-	@zip -r $(ARCHIVE) . -x '.git/*' 'build/*' 'build-cmake/*' 'bin/*' '*.zip' '*.patch'
+	@zip -r $(ARCHIVE) . -x '.git/*' 'build/*' 'build-cmake/*' 'bin/*' 'dist/*' '*.zip' '*.patch'
 
-.PHONY: all debug deps test mancheck install uninstall sysinstall sysuninstall clean version archive
+# make dist [DIST_OS=linux DIST_ARCH=x86_64]: a release zip, laid out for unpacking into <Program Files>/Vircon32/v32tools
+# (or /usr/local/Vircon32/v32tools), like the other v32 tools:
+#     MEDIAtoVIRCON[.exe]       the program (stripped by the release workflow)
+#     PNGtoVTEX, WAVtoVSND, ... the format-named aliases: symbolic links (copies of the program on Windows)
+#     LICENSE
+#     docs/MEDIAtoVIRCON/       README.md, README.es.md, README.fr.md, CHANGES.md
+#     docs/MEDIAtoVIRCON/man/   man1/MEDIAtoVIRCON.1 and the Spanish and French pages in es/man1, fr/man1
+# It packs what is built and does not build anything. The FFmpeg libraries are not in it: the program uses the system's.
+DIST_OS   ?= $(shell uname -s | tr 'A-Z' 'a-z' | sed -e 's/^darwin$$/macos/' -e 's/^mingw.*/windows/' -e 's/^msys.*/windows/' -e 's/^ucrt.*/windows/' -e 's/^clang.*/windows/')
+DIST_ARCH ?= $(shell uname -m | sed 's/^aarch64$$/arm64/;s/^amd64$$/x86_64/')
+DISTZIP   ?= $(PROJ)-$(VERSION)-$(DIST_OS)-$(DIST_ARCH).zip
+
+dist:
+	@test -f $(BIN) || { echo "make dist: $(BIN) is not built (run make first)" >&2; exit 1; }
+	@test -n "$(VERSION)" || { echo "make dist: no version in $(INC)/$(PROJ).h" >&2; exit 1; }
+	rm -rf dist $(DISTZIP)
+	mkdir -p dist/docs/$(PROJ)/man/man1 dist/docs/$(PROJ)/man/es/man1 dist/docs/$(PROJ)/man/fr/man1
+	cp $(BIN) dist/
+	@for a in $(ALIASES); do \
+	    if [ -n "$(EXE)" ]; then cp $(BIN) "dist/$${a}$(EXE)"; else ln -s $(PROJ) "dist/$$a"; fi || exit 1; \
+	done
+	cp LICENSE dist/
+	cp README.md README.es.md README.fr.md CHANGES.md dist/docs/$(PROJ)/
+	cp man/man1/$(PROJ).1 dist/docs/$(PROJ)/man/man1/
+	cp man/es/man1/$(PROJ).1 dist/docs/$(PROJ)/man/es/man1/
+	cp man/fr/man1/$(PROJ).1 dist/docs/$(PROJ)/man/fr/man1/
+	cd dist && zip -qry $(abspath $(DISTZIP)) .
+	rm -rf dist
+	@echo "built $(DISTZIP)"
+
+.PHONY: all debug deps test mancheck install uninstall sysinstall sysuninstall clean version dist archive

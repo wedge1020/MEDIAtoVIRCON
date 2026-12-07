@@ -4,6 +4,8 @@
 
 All-in-one media converter for the [Vircon32](https://www.vircon32.com) fantasy console: images become textures (`.vtex`), sounds become sounds (`.vsnd`). A community companion to the stock `png2vircon` and `wav2vircon`.
 
+`MEDIAtoVIRCON --version` prints `20261207-release`. The version is defined once, as `VERSION` in `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` stamps it into the man pages, the READMEs and `CHANGES.md`.
+
 ## Requirements
 
 | System | Packages |

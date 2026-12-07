@@ -4,6 +4,8 @@
 
 Conversor multimedia todo en uno para la consola virtual [Vircon32](https://www.vircon32.com): las imágenes pasan a texturas (`.vtex`) y los sonidos a sonidos (`.vsnd`). Un complemento comunitario de `png2vircon` y `wav2vircon`.
 
+`MEDIAtoVIRCON --version` imprime `20261207-release`. La versión se define una sola vez, como `VERSION` en `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` la graba en las páginas de manual, los README y `CHANGES.md`.
+
 ## Requisitos
 
 | Sistema | Paquetes |

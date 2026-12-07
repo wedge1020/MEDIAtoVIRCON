@@ -1,0 +1,88 @@
+name: CI
+
+# The cheap checks on every push and pull request: build the program (on
+# Linux with warnings as errors, with gcc and clang), run `make test` and the
+# man page lint, and build with CMake and run ctest. macOS and Windows (MSYS2
+# UCRT64) build and test it too; OpenBSD does as well, but a failure there does
+# not fail the run (the release workflow treats the BSDs the same way).
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (gcc and clang)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libavformat-dev libavcodec-dev libswscale-dev libswresample-dev libavutil-dev ffmpeg zip unzip cmake clang
+      - name: Build with gcc (warnings are errors)
+        run: make -j"$(nproc)" CC=gcc CFLAGS="-O2 -Werror"
+      - name: make test
+        run: make test
+      - name: make mancheck
+        run: make mancheck
+      - name: make dist, and test the package
+        run: |
+          make dist DISTZIP=ci-package.zip
+          mkdir unpacked && (cd unpacked && unzip -q ../ci-package.zip)
+          sh tests/package_test.sh unpacked "$(sed -n 's/^#define[[:space:]]*VERSION[[:space:]]*"\(.*\)".*/\1/p' inc/MEDIAtoVIRCON.h | head -n 1)"
+      - name: Build with clang (warnings are errors)
+        run: make -j"$(nproc)" CC=clang CFLAGS="-O2 -Werror" BUILD=build-clang BIN=bin-clang/MEDIAtoVIRCON
+      - name: Build and test with CMake
+        run: |
+          cmake -S . -B build-cmake
+          cmake --build build-cmake -j"$(nproc)"
+          ctest --test-dir build-cmake --output-on-failure
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install pkgconf ffmpeg
+      - run: make && make test && make mancheck
+      - run: cmake -S . -B build-cmake && cmake --build build-cmake && ctest --test-dir build-cmake --output-on-failure
+
+  windows:
+    name: Windows (MSYS2 UCRT64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make zip unzip mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-ffmpeg
+      - run: make && make test
+      - run: cmake -S . -B build-cmake -G "MSYS Makefiles" && cmake --build build-cmake && ctest --test-dir build-cmake --output-on-failure
+
+  openbsd:
+    name: OpenBSD (may fail)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/openbsd-vm@v1
+        with:
+          usesh: true
+          prepare: pkg_add gmake cmake ffmpeg
+          run: gmake && gmake test

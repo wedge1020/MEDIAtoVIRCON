@@ -1,34 +1,474 @@
 name: Generate Global Binaries
 
-# Packages for Linux and macOS (they use the system's FFmpeg).
-# Windows builds are left to MSYS2 users: a standalone package would have to
-# carry an FFmpeg build's DLLs and meet their license terms.
 on:
   workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Purpose of this build run'
+        type: choice
+        required: true
+        default: 'test'
+        options:
+          - 'test'
+          - 'release'
+      publish_release:
+        description: 'Release runs only: publish the GitHub release at once, instead of leaving it as a draft to review'
+        type: boolean
+        required: false
+        default: false
 
+# Read-only by default; only the release job below can write (create the
+# release and attach the zips).
 permissions:
   contents: read
 
+# =========================================================================
+# CHANGE THIS SINGLE VARIABLE TO DEPLOY THIS WORKFLOW TO ANOTHER REPOSITORY
+# =========================================================================
+env:
+  PROJECT_NAME: MEDIAtoVIRCON
+
 jobs:
-  package:
-    name: ${{ matrix.runner }}
-    runs-on: ${{ matrix.runner }}
+  # Reads the version once, for every build job and the release, from the
+  # one place it is written: '#define VERSION "..."' in inc/MEDIAtoVIRCON.h
+  # (the line itself is parsed, anchored, as the Makefile does). It also
+  # checks that `make version` has stamped that version into every man
+  # page (.TH line: English, Spanish and French), the READMEs (README.md,
+  # README.es.md, README.fr.md) and CHANGES.md: a mismatch is a warning on
+  # test builds and an error on release builds.
+  version:
+    name: Read Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.parse.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Parse and Check Version
+        id: parse
+        shell: bash
+        run: |
+          HEADER_FILE="inc/${{ env.PROJECT_NAME }}.h"
+          VERSION=$(sed -n 's/^#define[[:space:]]*VERSION[[:space:]]*"\(.*\)".*/\1/p' "$HEADER_FILE" | head -n 1)
+          if [ -z "$VERSION" ]; then
+            echo "::error file=$HEADER_FILE::could not read VERSION from $HEADER_FILE"
+            exit 1
+          fi
+          case "$VERSION" in
+            *[!A-Za-z0-9._+-]*)
+              echo "::error file=$HEADER_FILE::VERSION '$VERSION' has characters unsafe for file names and tags"
+              exit 1 ;;
+          esac
+          echo "Version: $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          if [ "${{ inputs.build_type }}" = "release" ]; then LEVEL=error; else LEVEL=warning; fi
+          STALE=0
+          for page in man/man1/*.1 man/es/man1/*.1 man/fr/man1/*.1; do
+            [ -f "$page" ] || continue
+            if ! grep -q "^\.TH .*\"${{ env.PROJECT_NAME }} $VERSION\"" "$page"; then
+              echo "::$LEVEL file=$page::$page is not stamped with $VERSION (run 'make version VERSION=$VERSION')"
+              STALE=1
+            fi
+          done
+          for doc in README.md README.es.md README.fr.md CHANGES.md; do
+            [ -f "$doc" ] || continue
+            if ! grep -q "\`$VERSION\`" "$doc"; then
+              echo "::$LEVEL file=$doc::$doc does not name $VERSION (run 'make version VERSION=$VERSION')"
+              STALE=1
+            fi
+          done
+          if [ "$STALE" = 1 ] && [ "$LEVEL" = error ]; then exit 1; fi
+
+      # The translations are separate files: say so when one is missing
+      # (here a warning; `make dist` packs them and stops the build jobs
+      # if they are not there).
+      - name: Check the Repository Files
+        shell: bash
+        run: |
+          for f in README.es.md README.fr.md man/es/man1/${{ env.PROJECT_NAME }}.1 man/fr/man1/${{ env.PROJECT_NAME }}.1; do
+            [ -f "$f" ] || echo "::warning file=$f::$f is missing (translation not committed?)"
+          done
+          for f in tests/run_tests.sh tests/package_test.sh man/man1/${{ env.PROJECT_NAME }}.1 LICENSE; do
+            [ -f "$f" ] || { echo "::error file=$f::$f is missing from the repository (is it committed?)"; exit 1; }
+          done
+
+      # A release run needs the release text; stop here, before the build
+      # matrix starts, rather than when the release job looks for it.
+      - name: Check the Release Text
+        if: inputs.build_type == 'release'
+        shell: bash
+        run: |
+          [ -f .github/release-notes.md ] || { echo "::error file=.github/release-notes.md::the release text is missing (is it committed?)"; exit 1; }
+
+  # The cheap checks, once, on Linux, before any platform job starts: the
+  # program builds with warnings as errors, its tests and the man page lint
+  # pass, and the CMake build builds and passes ctest.
+  check:
+    name: Checks (linux-x86_64)
+    needs: version
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libavformat-dev libavcodec-dev libswscale-dev libswresample-dev libavutil-dev ffmpeg zip unzip cmake
+
+      - name: Build (warnings are errors)
+        run: make -j"$(nproc)" CFLAGS="-O2 -Werror"
+
+      - name: Test
+        run: make test
+
+      - name: Lint the Man Pages
+        run: make mancheck
+
+      - name: Build and Test with CMake
+        run: |
+          cmake -S . -B build-cmake
+          cmake --build build-cmake -j"$(nproc)"
+          ctest --test-dir build-cmake --output-on-failure
+
+  build:
+    name: Build (${{ matrix.os }}-${{ matrix.arch }})
+    needs: [version, check]
+    runs-on: ${{ matrix.os-runner }}
+
+    # The Windows ARM, OpenBSD and Haiku targets are a nice extra, not a
+    # requirement: if one of them fails, the job still counts as passed, so
+    # the release job below goes ahead with every package that did build.
+    continue-on-error: ${{ matrix.optional == true }}
+
+    defaults:
+      run:
+        shell: ${{ matrix.os == 'windows' && 'msys2 {0}' || 'bash' }}
+
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-latest, macos-latest]
+        # Every job builds on the kind of machine it targets (the Raspberry Pi
+        # ones in a Debian container run through QEMU) and runs the tests on
+        # the program it built: the program is linked against FFmpeg's shared
+        # libraries, which cannot be cross-compiled without a copy of them for
+        # the target. Each zip is then unpacked and tested again as a user
+        # would have it.
+        #
+        # Linux uses a fixed Ubuntu release, not ubuntu-latest: the zips are
+        # linked against the FFmpeg of that release (24.04: FFmpeg 6.1,
+        # libavformat.so.60), and the release text says so; a moving runner
+        # would change that without anyone noticing.
+        include:
+          # Windows Targets (MSYS2). The zip holds the program; FFmpeg's DLLs
+          # are not in it (they come from MSYS2's ffmpeg package, whose build
+          # carries licence terms of its own), so it is run from the MSYS2
+          # shell of the same environment, or with its bin directory on PATH.
+          #   x86_64: MSYS2 UCRT64 (gcc) on the regular x64 runner.
+          #   arm64:  MSYS2 CLANGARM64 (clang) on GitHub's native Windows ARM64
+          #           runner; optional until it has been seen to pass.
+          - os: windows
+            arch: x86_64
+            os-runner: windows-latest
+            msystem: UCRT64
+            msys-packages: make zip unzip mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-ffmpeg
+            cc: gcc
+          - os: windows
+            arch: arm64
+            os-runner: windows-11-arm
+            msystem: CLANGARM64
+            msys-packages: make zip unzip mingw-w64-clang-aarch64-clang mingw-w64-clang-aarch64-pkgconf mingw-w64-clang-aarch64-ffmpeg
+            cc: clang
+            optional: true
+
+          # macOS Targets: macos-latest is an Apple Silicon runner,
+          # macos-15-intel the Intel one; Homebrew's FFmpeg is the library.
+          - os: macos
+            arch: x86_64
+            os-runner: macos-15-intel
+          - os: macos
+            arch: arm64
+            os-runner: macos-latest
+
+          # Linux Core Targets
+          - os: linux
+            arch: x86_64
+            os-runner: ubuntu-24.04
+          - os: linux
+            arch: arm64
+            os-runner: ubuntu-24.04-arm
+
+          # Linux Raspberry Pi Targets: 32-bit (armv7, Raspberry Pi OS 32-bit)
+          # and 64-bit (armv8, Raspberry Pi OS 64-bit), built and tested in a
+          # Debian 12 (bookworm) container, which has the matching glibc and
+          # FFmpeg 5.1 (libavformat.so.59).
+          - os: linux
+            arch: armv7-rpi
+            os-runner: ubuntu-24.04
+            docker-platform: linux/arm/v7
+          - os: linux
+            arch: armv8-rpi
+            os-runner: ubuntu-24.04
+            docker-platform: linux/arm64
+
+          # OpenBSD and Haiku Targets (optional): built inside a QEMU virtual
+          # machine on a Linux runner by cross-platform-actions. The arm64
+          # OpenBSD guest is emulated, so it is the slowest job.
+          - os: openbsd
+            arch: x86_64
+            os-runner: ubuntu-latest
+            vm-arch: x86-64
+            vm-version: '7.9'
+            optional: true
+          - os: openbsd
+            arch: arm64
+            os-runner: ubuntu-latest
+            vm-arch: arm64
+            vm-version: '7.9'
+            optional: true
+          - os: haiku
+            arch: x86_64
+            os-runner: ubuntu-latest
+            vm-arch: x86-64
+            vm-version: 'r1beta5'
+            optional: true
+
     steps:
-      - uses: actions/checkout@v4
-      - if: runner.os == 'Linux'
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # The first steps of a Windows job run before MSYS2 exists, so the job's
+      # default shell (msys2) is not there yet: this one names bash.
+      - name: Name the Package
+        shell: bash
+        run: |
+          if [ "${{ inputs.build_type }}" = "test" ]; then
+            ZIP_NAME="${{ env.PROJECT_NAME }}-${VERSION}-test-${{ matrix.os }}-${{ matrix.arch }}.zip"
+            echo "RETENTION_DAYS=2" >> $GITHUB_ENV
+          else
+            ZIP_NAME="${{ env.PROJECT_NAME }}-${VERSION}-${{ matrix.os }}-${{ matrix.arch }}.zip"
+            echo "RETENTION_DAYS=0" >> $GITHUB_ENV
+          fi
+          echo "Packaging: $ZIP_NAME"
+          echo "FINAL_ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
+
+      # --- ENVIRONMENT TOOLCHAIN SETUP ---
+      - name: Setup MSYS2 Toolchain (Windows)
+        if: matrix.os == 'windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          update: true
+          install: ${{ matrix.msys-packages }}
+      - name: Install Dependencies (macOS)
+        if: matrix.os == 'macos'
+        run: brew install pkgconf ffmpeg
+      - name: Install Dependencies (Linux)
+        if: matrix.os == 'linux' && !matrix.docker-platform
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libavformat-dev libavcodec-dev libswscale-dev libswresample-dev libavutil-dev
-      - if: runner.os == 'macOS'
-        run: brew install pkgconf ffmpeg
-      - run: cmake -S . -B build-cmake && cmake --build build-cmake && cpack --config build-cmake/CPackConfig.cmake -B packages
-      - uses: actions/upload-artifact@v4
+          sudo apt-get install -y pkg-config libavformat-dev libavcodec-dev libswscale-dev libswresample-dev libavutil-dev ffmpeg zip unzip
+      - name: Set up QEMU (Raspberry Pi)
+        if: matrix.docker-platform
+        uses: docker/setup-qemu-action@v3
+
+      # --- BUILD, TEST, PACKAGE AND TEST THE PACKAGE (NATIVE) ---
+      # `make dist` lays the zip out for unpacking straight into the Vircon32
+      # v32tools folder (/usr/local/Vircon32/v32tools, or C:\Program
+      # Files\Vircon32\v32tools):
+      #     MEDIAtoVIRCON[.exe]        the program
+      #     PNGtoVTEX, WAVtoVSND, ...  the format-named aliases (symbolic
+      #                                links; copies on Windows)
+      #     LICENSE
+      #     docs/MEDIAtoVIRCON/        README.md, README.es.md, README.fr.md, CHANGES.md
+      #     docs/MEDIAtoVIRCON/man/    man1/MEDIAtoVIRCON.1, es/man1, fr/man1
+      # Then the zip is unpacked and tests/package_test.sh and the regression
+      # tests are run on the unpacked program.
+      - name: Compile and Strip
+        if: "!matrix.docker-platform && matrix.os != 'openbsd' && matrix.os != 'haiku'"
+        run: |
+          make -j2 ${{ matrix.cc && format('CC={0}', matrix.cc) || '' }}
+          strip bin/${{ env.PROJECT_NAME }}* || true
+          ls -l bin/
+      - name: Check the Version
+        if: "!matrix.docker-platform && matrix.os != 'openbsd' && matrix.os != 'haiku'"
+        run: |
+          OUT=$(./bin/${{ env.PROJECT_NAME }} --version)
+          echo "$OUT"
+          case "$OUT" in
+            *"${VERSION}"*) ;;
+            *) echo "::error::--version printed '$OUT', expected it to contain $VERSION"; exit 1 ;;
+          esac
+      - name: Test
+        if: "!matrix.docker-platform && matrix.os != 'openbsd' && matrix.os != 'haiku'"
+        run: make test
+      - name: Create Zip Archive
+        if: "!matrix.docker-platform && matrix.os != 'openbsd' && matrix.os != 'haiku'"
+        run: |
+          make dist DISTZIP="$FINAL_ZIP_NAME"
+          unzip -l "$FINAL_ZIP_NAME"
+      - name: Test the Package (the unpacked zip)
+        if: "!matrix.docker-platform && matrix.os != 'openbsd' && matrix.os != 'haiku'"
+        run: |
+          rm -rf unpacked && mkdir unpacked
+          (cd unpacked && unzip -q "../$FINAL_ZIP_NAME")
+          if [ -f unpacked/${{ env.PROJECT_NAME }}.exe ]; then BIN=unpacked/${{ env.PROJECT_NAME }}.exe; else BIN=unpacked/${{ env.PROJECT_NAME }}; fi
+          sh tests/package_test.sh unpacked "$VERSION"
+          sh tests/run_tests.sh "$BIN"
+
+      # --- BUILD, TEST AND PACKAGE (RASPBERRY PI, IN A CONTAINER) ---
+      - name: Build, Test and Package (Raspberry Pi container)
+        if: matrix.docker-platform
+        run: |
+          docker run --rm --platform ${{ matrix.docker-platform }} \
+            -v "$PWD:/work" -w /work -e VERSION -e FINAL_ZIP_NAME \
+            debian:bookworm bash -ec '
+              apt-get update
+              apt-get install -y --no-install-recommends build-essential pkg-config libavformat-dev libavcodec-dev libswscale-dev libswresample-dev libavutil-dev ffmpeg zip unzip
+              uname -m
+              make
+              strip bin/${{ env.PROJECT_NAME }}
+              OUT=$(./bin/${{ env.PROJECT_NAME }} --version); echo "$OUT"
+              case "$OUT" in *"$VERSION"*) ;; *) echo "--version printed $OUT, expected $VERSION"; exit 1 ;; esac
+              make test
+              make dist DISTZIP="$FINAL_ZIP_NAME"
+              unzip -l "$FINAL_ZIP_NAME"
+              rm -rf unpacked && mkdir unpacked
+              (cd unpacked && unzip -q "../$FINAL_ZIP_NAME")
+              sh tests/package_test.sh unpacked "$VERSION"
+              sh tests/run_tests.sh unpacked/${{ env.PROJECT_NAME }}
+            '
+
+      # --- OPENBSD / HAIKU (OPTIONAL, IN A VIRTUAL MACHINE) ---
+      # The VM is only started for these two targets; the steps that follow
+      # with `shell: cpa.sh {0}` run inside it (the checkout is synced in
+      # before each of them, and the files they write synced back out).
+      - name: Start Virtual Machine (OpenBSD / Haiku)
+        if: matrix.os == 'openbsd' || matrix.os == 'haiku'
+        uses: cross-platform-actions/action@v1.4.0
         with:
-          name: MEDIAtoVIRCON-${{ matrix.runner }}
-          path: |
-            packages/*.tar.gz
-            packages/*.deb
+          operating_system: ${{ matrix.os }}
+          architecture: ${{ matrix.vm-arch }}
+          version: ${{ matrix.vm-version }}
+
+      # Each package is installed on its own: a name the package manager cannot
+      # resolve must not stop the others from being installed. GNU make
+      # (OpenBSD: gmake) and FFmpeg's development files (OpenBSD: the ffmpeg
+      # package has them; Haiku: ffmpeg6_devel) are the ones that matter.
+      - name: Install Dependencies (OpenBSD / Haiku)
+        if: matrix.os == 'openbsd' || matrix.os == 'haiku'
+        shell: cpa.sh {0}
+        run: |
+          uname -a
+          if [ "$(uname -s)" = OpenBSD ]; then
+            for p in gmake pkgconf ffmpeg zip unzip; do
+              doas pkg_add -I $p || sudo pkg_add -I $p || echo "::warning::could not install $p"
+            done
+          else
+            for p in gcc make zip unzip pkgconfig ffmpeg6_devel; do
+              pkgman install -y $p || echo "::warning::pkgman could not install $p"
+            done
+          fi
+          pkg-config --modversion libavformat || echo "::warning::pkg-config does not find libavformat"
+
+      - name: Build, Test and Package (OpenBSD / Haiku)
+        if: matrix.os == 'openbsd' || matrix.os == 'haiku'
+        shell: cpa.sh {0}
+        run: |
+          if command -v gmake >/dev/null 2>&1; then MAKE=gmake; else MAKE=make; fi
+          $MAKE
+          strip bin/${{ env.PROJECT_NAME }}
+          OUT=$(./bin/${{ env.PROJECT_NAME }} --version); echo "$OUT"
+          case "$OUT" in *"${{ env.VERSION }}"*) ;; *) echo "--version printed $OUT, expected ${{ env.VERSION }}"; exit 1 ;; esac
+          $MAKE test
+          $MAKE dist DISTZIP="${{ env.FINAL_ZIP_NAME }}"
+          unzip -l "${{ env.FINAL_ZIP_NAME }}"
+          rm -rf unpacked && mkdir unpacked
+          (cd unpacked && unzip -q "../${{ env.FINAL_ZIP_NAME }}")
+          sh tests/package_test.sh unpacked "${{ env.VERSION }}"
+          sh tests/run_tests.sh unpacked/${{ env.PROJECT_NAME }}
+
+      # --- STAGE ZIP INTERNALLY ---
+      - name: Upload Compressed Target Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          if-no-files-found: error
+          name: ${{ env.PROJECT_NAME }}-package-${{ matrix.os }}-${{ matrix.arch }}
+          path: ${{ env.FINAL_ZIP_NAME }}
+          retention-days: ${{ fromJson(env.RETENTION_DAYS) }}
+
+  # The release page. For a `release` run this attaches every platform's zip
+  # to a GitHub release "v<VERSION>", together with a SHA256SUMS.txt and the
+  # text of .github/release-notes.md (its @VERSION@ becomes the version).
+  #
+  #   - The release is created as a DRAFT, visible only to people who can
+  #     write to the repository, so the text and the zips can be reviewed
+  #     before anyone sees them: press "Publish release" on the Releases
+  #     page. Start the run with `publish_release` ticked to publish at once.
+  #   - It is created for the commit that was built (target_commitish): the
+  #     tag v<VERSION> is made at that commit.
+  #   - A -dev version is marked a pre-release (never "Latest").
+  #   - Running it again for the same version updates that release and
+  #     replaces the zips of the same names.
+  #   - This is the only job that can write to the repository.
+  release:
+    name: ${{ inputs.publish_release && 'Publish Release' || 'Create Draft Release' }}
+    needs: [version, build]
+    if: inputs.build_type == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout the release text
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+
+      - name: Download all zip packages from build jobs
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: ${{ env.PROJECT_NAME }}-package-*
+          merge-multiple: true
+
+      # The Windows ARM, OpenBSD and Haiku packages are optional (their job
+      # may fail without failing the run); every other target must be here,
+      # or the release would silently go out missing a platform.
+      - name: Check the Packages
+        shell: bash
+        run: |
+          MISSING=0
+          for target in windows-x86_64 macos-x86_64 macos-arm64 \
+                        linux-x86_64 linux-arm64 linux-armv7-rpi linux-armv8-rpi; do
+            zip="artifacts/${{ env.PROJECT_NAME }}-${VERSION}-${target}.zip"
+            [ -f "$zip" ] || { echo "::error::$zip is missing"; MISSING=1; }
+          done
+          [ "$MISSING" = 0 ]
+          ls -l artifacts
+
+      - name: Write the Checksums and the Release Text
+        shell: bash
+        run: |
+          (cd artifacts && sha256sum -- *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          sed "s|@VERSION@|${VERSION}|g" .github/release-notes.md > release-notes.md
+
+      - name: Create the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: "${{ env.PROJECT_NAME }} Release v${{ needs.version.outputs.version }}"
+          body_path: release-notes.md
+          draft: ${{ !inputs.publish_release }}
+          prerelease: ${{ contains(needs.version.outputs.version, '-dev') }}
+          fail_on_unmatched_files: true
+          files: |
+            artifacts/*.zip
+            artifacts/SHA256SUMS.txt
