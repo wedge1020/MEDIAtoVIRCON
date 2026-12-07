@@ -176,13 +176,13 @@ jobs:
             arch: x86_64
             os-runner: windows-latest
             msystem: UCRT64
-            msys-packages: make zip unzip mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-ffmpeg
+            msys-packages: make zip unzip diffutils mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-ffmpeg
             cc: gcc
           - os: windows
             arch: arm64
             os-runner: windows-11-arm
             msystem: CLANGARM64
-            msys-packages: make zip unzip mingw-w64-clang-aarch64-clang mingw-w64-clang-aarch64-pkgconf mingw-w64-clang-aarch64-ffmpeg
+            msys-packages: make zip unzip diffutils mingw-w64-clang-aarch64-clang mingw-w64-clang-aarch64-pkgconf mingw-w64-clang-aarch64-ffmpeg
             cc: clang
             optional: true
 
@@ -374,22 +374,36 @@ jobs:
               pkgman install -y $p || echo "::warning::pkgman could not install $p"
             done
           fi
-          pkg-config --modversion libavformat || echo "::warning::pkg-config does not find libavformat"
+          # Haiku keeps versioned FFmpeg packages' .pc files in their own folder:
+          # say where they are
+          find /system/develop /boot/system/develop -name 'libav*.pc' 2>/dev/null || true
+          pkg-config --modversion libavformat libavutil || echo "::warning::pkg-config does not find FFmpeg"
 
       - name: Build, Test and Package (OpenBSD / Haiku)
         if: matrix.os == 'openbsd' || matrix.os == 'haiku'
         shell: cpa.sh {0}
         run: |
           if command -v gmake >/dev/null 2>&1; then MAKE=gmake; else MAKE=make; fi
+          # pkg-config must see the folder that holds libavutil.pc (Haiku), wherever it is
+          PCDIRS=$(find /system/develop /boot/system/develop -name 'libavutil.pc' 2>/dev/null | sed 's|/[^/]*$||' | sort -u | tr '\n' ':')
+          if [ -n "$PCDIRS" ]; then PKG_CONFIG_PATH="$PCDIRS$PKG_CONFIG_PATH"; export PKG_CONFIG_PATH; fi
           $MAKE
           strip bin/${{ env.PROJECT_NAME }}
           OUT=$(./bin/${{ env.PROJECT_NAME }} --version); echo "$OUT"
           case "$OUT" in *"${{ env.VERSION }}"*) ;; *) echo "--version printed $OUT, expected ${{ env.VERSION }}"; exit 1 ;; esac
           $MAKE test
-          $MAKE dist DISTZIP="${{ env.FINAL_ZIP_NAME }}"
-          unzip -l "${{ env.FINAL_ZIP_NAME }}"
-          rm -rf unpacked && mkdir unpacked
-          (cd unpacked && unzip -q "../${{ env.FINAL_ZIP_NAME }}")
+          # OpenBSD has no unzip unless its package installed: then the staging
+          # folder, which holds exactly what the zip does, is tested instead
+          $MAKE dist DISTKEEP=1 DISTZIP="${{ env.FINAL_ZIP_NAME }}"
+          rm -rf unpacked
+          if command -v unzip >/dev/null 2>&1; then
+            unzip -l "${{ env.FINAL_ZIP_NAME }}"
+            mkdir unpacked && (cd unpacked && unzip -q "../${{ env.FINAL_ZIP_NAME }}")
+          else
+            echo "::warning::no unzip here: testing the staging folder instead of the unpacked zip"
+            mv dist unpacked
+          fi
+          rm -rf dist
           sh tests/package_test.sh unpacked "${{ env.VERSION }}"
           sh tests/run_tests.sh unpacked/${{ env.PROJECT_NAME }}
 

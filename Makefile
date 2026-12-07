@@ -156,6 +156,7 @@ archive: clean
 #     LICENSE
 #     docs/MEDIAtoVIRCON/       README.md, README.es.md, README.fr.md, CHANGES.md
 #     docs/MEDIAtoVIRCON/man/   man1/MEDIAtoVIRCON.1 and the Spanish and French pages in es/man1, fr/man1
+# DISTKEEP=1 leaves the staging folder dist/ in place (for a host with no unzip to test the layout in).
 # It packs what is built and does not build anything. The FFmpeg libraries are not in it: the program uses the system's.
 DIST_OS   ?= $(shell uname -s | tr 'A-Z' 'a-z' | sed -e 's/^darwin$$/macos/' -e 's/^mingw.*/windows/' -e 's/^msys.*/windows/' -e 's/^ucrt.*/windows/' -e 's/^clang.*/windows/')
 DIST_ARCH ?= $(shell uname -m | sed 's/^aarch64$$/arm64/;s/^amd64$$/x86_64/')
@@ -176,7 +177,7 @@ dist:
 	cp man/es/man1/$(PROJ).1 dist/docs/$(PROJ)/man/es/man1/
 	cp man/fr/man1/$(PROJ).1 dist/docs/$(PROJ)/man/fr/man1/
 	cd dist && zip -qry $(abspath $(DISTZIP)) .
-	rm -rf dist
+	@if [ -z "$(DISTKEEP)" ]; then rm -rf dist; fi
 	@echo "built $(DISTZIP)"
 
 .PHONY: all debug deps test mancheck install uninstall sysinstall sysuninstall clean version dist archive

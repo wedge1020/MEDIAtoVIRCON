@@ -70,7 +70,7 @@ jobs:
           msystem: UCRT64
           update: true
           install: >-
-            make zip unzip mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-pkgconf
+            make zip unzip diffutils mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-ffmpeg
       - run: make && make test
       - run: cmake -S . -B build-cmake -G "MSYS Makefiles" && cmake --build build-cmake && ctest --test-dir build-cmake --output-on-failure
