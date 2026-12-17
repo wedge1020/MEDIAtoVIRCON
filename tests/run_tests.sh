@@ -14,6 +14,7 @@ bad() { fail=$((fail + 1)); echo "FAIL: $*"; }
 check() { name=$1; shift; if "$@" >log 2>&1; then ok; else bad "$name"; cat log; fi; }
 deny()  { name=$1; shift; if "$@" >log 2>&1; then bad "$name (succeeded)"; else ok; fi; }
 hex() { od -An -v -tx1 "$1" | tr -d ' \n'; }
+same() { [ "$(hex "$1")" = "$(hex "$2")" ]; }                     # cmp is not everywhere (MSYS2)
 is() { got=$(hex "$2"); if [ "$got" = "$3" ]; then ok; else bad "$1: $got"; fi; }
 # helpers for what differs between systems: OpenBSD's head has no -c, and od
 # pads its numbers with spaces (macOS, which adds a blank line) or zeros (OpenBSD)
@@ -95,7 +96,7 @@ grep -q '^tempo 120$' n.tone && grep -q '^song main loop$' n.tone && grep -q '@l
     && ok || { bad midi-text; cat n.tone; }
 cp n.mid n.dat
 check midi-content "$M" --to tone -o m.tone n.dat
-tail -n +2 n.tone >a.txt; tail -n +2 m.tone >b.txt; cmp -s a.txt b.txt && ok || bad midi-content-same
+tail -n +2 n.tone >a.txt; tail -n +2 m.tone >b.txt; same a.txt b.txt && ok || bad midi-content-same
 check midi-grid "$M" --grid 4 --voices 1 -o g.tone n.mid
 printf 'tempo 150\ninstrument beep wave=square vol=0.5 adsr=0,4,0.5,4\nsong tune\n1: @beep o4 l4 c e g\nend\nsfx ding\n1: @beep o6 l16 c e\nend\n' >s.tone
 check tone "$M" s.tone
@@ -105,7 +106,7 @@ first d.wav 44 >h.bin; is wav-header h.bin 52494646e4b7000057415645666d742010000
 [ "$(wc -c <d.wav | tr -d ' ')" = 47084 ] && ok || bad wav-size
 check midi-play "$M" --to vsnd -o direct.vsnd n.mid
 check tone-play "$M" -o viatone.vsnd n.tone
-cmp -s direct.vsnd viatone.vsnd && ok || bad midi-play-same
+same direct.vsnd viatone.vsnd && ok || bad midi-play-same
 check loops "$M" --loops 2 -o l2.vsnd n.tone
 [ "$(wc -c <l2.vsnd)" -eq $(( ($(wc -c <viatone.vsnd) - 12) * 2 + 12 )) ] && ok || bad loops-size
 deny tone-to-tone "$M" --to tone -o x.tone s.tone
@@ -134,8 +135,9 @@ if ln -s "$M" PPMtoVTEX 2>/dev/null; then
     ln -s "$M" TONEtoWAV
     check by-name-music ./MIDtoVSND -o a.dat n.mid
     first a.dat 8 >h.bin; is by-name-music-vsnd h.bin 5633322d56534e44
-    check by-name-wav ./TONEtoWAV s.tone
-    [ -e s.wav ] && ok || bad by-name-wav-made
+    cp s.tone byname.tone   # not s.tone: the FFmpeg tests below write s.wav
+    check by-name-wav ./TONEtoWAV byname.tone
+    [ -e byname.wav ] && ok || bad by-name-wav-made
 fi
 
 if command -v ffmpeg >/dev/null 2>&1; then
