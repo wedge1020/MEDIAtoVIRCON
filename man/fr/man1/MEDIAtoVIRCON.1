@@ -1,11 +1,13 @@
-.TH MEDIAtoVIRCON 1 "2026-12-07" "MEDIAtoVIRCON 20261207-release" "Vircon32"
+.TH MEDIAtoVIRCON 1 "2026-12-17" "MEDIAtoVIRCON 20261217-dev" "Vircon32"
 .SH NAME
-MEDIAtoVIRCON \- convertit images et sons pour la console virtuelle Vircon32
+MEDIAtoVIRCON \- convertit images, sons et musique pour la console virtuelle Vircon32
 .SH SYNOPSIS
 .B MEDIAtoVIRCON
 [\fIoptions\fR] \fIfile\fR...
 .SH DESCRIPTION
 Convertit les images en textures Vircon32 (VTEX, RGBA 8 bits, 1024x1024 au plus) et les sons en sons Vircon32 (VSND, st\['e]r\['e]o 16 bits, 44100 Hz par d\['e]faut). Le format est d\['e]tect\['e] d'apr\[`e]s le contenu ou l'extension.
+.PP
+Musique : un fichier MIDI standard devient un fichier de tons V32SYNTH (\fB.tone\fR), les instruments et morceaux que le lecteur V32SYNTH de v32lua, v32cc, v32c++, V32BASIC et v32as fait sonner dans le jeu. Un \fB.tone\fR, ou un MIDI, peut aussi \[^e]tre jou\['e] par le m\[^e]me mod\[`e]le de voix en son (\fB.vsnd\fR ou \fB.wav\fR), pour l'\['e]couter ou enregistrer une piste. FFmpeg n'intervient pas.
 .SH OPTIONS
 .TP
 .BR \-h ", " \-\-help
@@ -45,9 +47,24 @@ Image d'un fichier qui en contient plusieurs, \[`a] partir de 0.
 Applique la limite du son de BIOS : 1048576 \['e]chantillons.
 .TP
 .BI \-r " rate"
-Fr\['e]quence d'\['e]chantillonnage de sortie, 1000\-100000 ; 0 garde celle d'entr\['e]e.
+Fr\['e]quence d'\['e]chantillonnage de sortie, 1000\-100000 ; 0 garde celle d'entr\['e]e. Ne s'applique pas \[`a] la musique, jou\['e]e \[`a] 44100 Hz.
+.TP
+.BI \-t " type\fR, \fP" \-\-to " type"
+Ce que devient une entr\['e]e musicale : \fBtone\fR (MIDI seulement), \fBvsnd\fR ou \fBwav\fR. Par d\['e]faut : l'extension de \fB\-o\fR, sinon \fB.tone\fR depuis MIDI et \fB.vsnd\fR depuis \fB.tone\fR.
+.TP
+.BI \-\-grid " n"
+Les notes MIDI sont cal\['e]es sur des 1/\fIn\fR : 1, 2, 4, 8, 16 (par d\['e]faut), 32 ou 64.
+.TP
+.BI \-\-voices " n"
+Nombre maximal de notes MIDI simultan\['e]es, 1\-8 (8 par d\['e]faut) ; les autres sont ignor\['e]es.
+.TP
+.BI \-\-song " nom"
+Morceau ou effet d'un fichier de tons \[`a] jouer en son (par d\['e]faut : le premier morceau).
+.TP
+.BI \-\-loops " n"
+Passages d'un morceau en boucle dans un son, 1\-100 (1 par d\['e]faut).
 .SH NOMS DE FORMAT
-Lanc\['e] sous le nom \fIFORMAT\fBtoVTEX\fR ou \fIFORMAT\fBtoVSND\fR (par exemple \fBJPEGtoVTEX\fR), le programme lit l'entr\['e]e dans ce format, sauf indication contraire de \fB\-f\fR.
+Lanc\['e] sous le nom \fIFORMAT\fBtoVTEX\fR ou \fIFORMAT\fBtoVSND\fR (par exemple \fBJPEGtoVTEX\fR), le programme lit l'entr\['e]e dans ce format, sauf indication contraire de \fB\-f\fR. \fBMIDtoTONE\fR, \fBMIDtoVSND\fR, \fBTONEtoVSND\fR et \fBTONEtoWAV\fR disent aussi ce que devient une entr\['e]e musicale, sauf indication contraire de \fB\-\-to\fR.
 .SH CODE DE RETOUR
 0 si toutes les entr\['e]es ont \['e]t\['e] converties, 1 sinon.
 .SH SEE ALSO

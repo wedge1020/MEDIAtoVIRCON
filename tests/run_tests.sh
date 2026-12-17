@@ -1,7 +1,8 @@
 #!/bin/sh
 # usage: run_tests.sh PATH/TO/MEDIAtoVIRCON
 # Inputs are written here byte by byte, so the core tests need nothing else; the
-# format tests run only where the ffmpeg program is installed.
+# format tests run only where the ffmpeg program is installed.  The music tests
+# (MIDI and .tone) need neither.
 [ $# -eq 1 ] || { echo "usage: run_tests.sh MEDIAtoVIRCON" >&2; exit 2; }
 M=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 T=$(mktemp -d "${TMPDIR:-/tmp}/m2v.XXXXXX") || exit 2
@@ -86,6 +87,41 @@ check resize "$M" -s 4x2 --filter point -o r.vtex p.ppm
 [ "$(wc -c <r.vtex | tr -d ' ')" = 48 ] && ok || bad resize-size
 check several "$M" p.ppm m.wav
 
+# music: MIDI -> .tone, .tone -> .vsnd and .wav (the V32SYNTH core; no FFmpeg involved)
+# one quarter-note C4 at 120 BPM, 96 ticks to the quarter
+printf 'MThd\000\000\000\006\000\000\000\001\000\140MTrk\000\000\000\024\000\377\121\003\007\241\040\000\220\074\144\140\200\074\000\000\377\057\000' >n.mid
+check midi "$M" n.mid
+grep -q '^tempo 120$' n.tone && grep -q '^song main loop$' n.tone && grep -q '@lead v12 o4 c4 r2\.' n.tone \
+    && ok || { bad midi-text; cat n.tone; }
+cp n.mid n.dat
+check midi-content "$M" --to tone -o m.tone n.dat
+tail -n +2 n.tone >a.txt; tail -n +2 m.tone >b.txt; cmp -s a.txt b.txt && ok || bad midi-content-same
+check midi-grid "$M" --grid 4 --voices 1 -o g.tone n.mid
+printf 'tempo 150\ninstrument beep wave=square vol=0.5 adsr=0,4,0.5,4\nsong tune\n1: @beep o4 l4 c e g\nend\nsfx ding\n1: @beep o6 l16 c e\nend\n' >s.tone
+check tone "$M" s.tone
+first s.vsnd 12 >h.bin; is tone-header h.bin ${V32VSND}34da0000
+check tone-sfx-wav "$M" --song ding -o d.wav s.tone
+first d.wav 44 >h.bin; is wav-header h.bin 52494646e4b7000057415645666d7420100000000100020044ac000010b102000400100064617461c0b70000
+[ "$(wc -c <d.wav | tr -d ' ')" = 47084 ] && ok || bad wav-size
+check midi-play "$M" --to vsnd -o direct.vsnd n.mid
+check tone-play "$M" -o viatone.vsnd n.tone
+cmp -s direct.vsnd viatone.vsnd && ok || bad midi-play-same
+check loops "$M" --loops 2 -o l2.vsnd n.tone
+[ "$(wc -c <l2.vsnd)" -eq $(( ($(wc -c <viatone.vsnd) - 12) * 2 + 12 )) ] && ok || bad loops-size
+deny tone-to-tone "$M" --to tone -o x.tone s.tone
+deny no-song "$M" --song nothing s.tone
+deny bad-grid "$M" --grid 3 n.mid
+deny bad-voices "$M" --voices 9 n.mid
+deny bad-loops "$M" --loops 0 s.tone
+printf 'tempo 120\ninstrument a wave=bogus\n' >bad.tone
+deny bad-tone "$M" bad.tone
+printf 'MThd\000\000\000\006\000\000\000\001\000\140' >empty.mid
+deny no-notes "$M" empty.mid
+[ ! -e empty.tone ] && ok || bad no-notes-leftover
+deny too-long-bios "$M" --bios --loops 30 -o big.vsnd n.tone
+check identify-music "$M" --identify n.mid s.tone
+grep -q 'n.mid: mid music' log && grep -q 's.tone: tone music' log && ok || bad identify-music-text
+
 # named after a format
 if ln -s "$M" PPMtoVTEX 2>/dev/null; then
     check by-name ./PPMtoVTEX -o n.vtex pic.dat
@@ -94,6 +130,12 @@ if ln -s "$M" PPMtoVTEX 2>/dev/null; then
     check by-name-wrong-ending ./PPMtoVSND -o n.vtex pic.dat
     deny by-name-wrong ./WAVtoVSND -o n.vsnd p.ppm
     check by-name-override ./WAVtoVSND -f auto -o n.vtex p.ppm
+    ln -s "$M" MIDtoVSND
+    ln -s "$M" TONEtoWAV
+    check by-name-music ./MIDtoVSND -o a.dat n.mid
+    first a.dat 8 >h.bin; is by-name-music-vsnd h.bin 5633322d56534e44
+    check by-name-wav ./TONEtoWAV s.tone
+    [ -e s.wav ] && ok || bad by-name-wav-made
 fi
 
 if command -v ffmpeg >/dev/null 2>&1; then

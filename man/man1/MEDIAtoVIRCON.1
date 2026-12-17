@@ -1,6 +1,6 @@
-.TH MEDIAtoVIRCON 1 "2026-12-07" "MEDIAtoVIRCON 20261207-release" "Vircon32 tools"
+.TH MEDIAtoVIRCON 1 "2026-12-17" "MEDIAtoVIRCON 20261217-dev" "Vircon32 tools"
 .SH NAME
-MEDIAtoVIRCON \- convert images and sounds for the Vircon32 fantasy console
+MEDIAtoVIRCON \- convert images, sounds and music for the Vircon32 fantasy console
 .SH SYNOPSIS
 .B MEDIAtoVIRCON
 [\fIoptions\fR] \fIfile\fR...
@@ -9,6 +9,12 @@ Converts images to Vircon32 textures (VTEX, 8-bit RGBA, at most 1024x1024) and
 sounds to Vircon32 sounds (VSND, 16-bit stereo, 44100 Hz by default).  The input
 format is detected from the file's contents, or its extension.  Images and sounds are read with FFmpeg.
 A sound holds at most 268435456 samples.
+.PP
+Music: a Standard MIDI File becomes a V32SYNTH tone file (\fB.tone\fR), the
+instruments and songs that the V32SYNTH player of v32lua, v32cc, v32c++, V32BASIC and
+v32as sounds in the game.  A \fB.tone\fR file, or a MIDI file, can also be played
+through the same voice model into a sound (\fB.vsnd\fR or \fB.wav\fR), to
+preview it or to record a track.  FFmpeg takes no part in this.
 .SH OPTIONS
 .TP
 .BR \-h ", " \-\-help
@@ -49,11 +55,30 @@ Frame of a multi-image file, from 0.
 Enforce the BIOS sound limit of 1048576 samples (BIOS textures have the usual limit).
 .TP
 .BI \-r " rate"
-Output sample rate, 1000\-100000; 0 keeps the input's.
+Output sample rate, 1000\-100000; 0 keeps the input's.  Not for music, which
+plays at 44100 Hz.
+.TP
+.BI \-t " type\fR, \fP" \-\-to " type"
+What a music input becomes: \fBtone\fR (MIDI only), \fBvsnd\fR or \fBwav\fR.
+Default: the extension of \fB\-o\fR, else \fB.tone\fR from MIDI and
+\fB.vsnd\fR from \fB.tone\fR.
+.TP
+.BI \-\-grid " n"
+MIDI notes snap to 1/\fIn\fR notes: 1, 2, 4, 8, 16 (default), 32 or 64.
+.TP
+.BI \-\-voices " n"
+Most MIDI notes at once, 1\-8 (default 8); more are dropped.
+.TP
+.BI \-\-song " name"
+Song or sound effect of a tone file to play into a sound (default: the first song).
+.TP
+.BI \-\-loops " n"
+Passes of a looping song in a sound, 1\-100 (default 1).
 .SH FORMAT NAMES
 Run under the name \fIFORMAT\fBtoVTEX\fR (images) or \fIFORMAT\fBtoVSND\fR
 (sounds), for instance \fBJPEGtoVTEX\fR, the input is read as that format unless \fB\-f\fR
-says otherwise.
+says otherwise.  \fBMIDtoTONE\fR, \fBMIDtoVSND\fR, \fBTONEtoVSND\fR and
+\fBTONEtoWAV\fR also say what a music input becomes, unless \fB\-\-to\fR says otherwise.
 .SH EXIT STATUS
 0 if every input was converted, 1 otherwise.
 .SH SEE ALSO

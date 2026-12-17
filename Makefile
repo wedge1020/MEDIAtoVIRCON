@@ -20,7 +20,7 @@
 #
 # Requires: a C compiler, pkg-config and FFmpeg 5.1 or later (libavformat,
 # libavcodec, libswscale, libswresample, libavutil).
-# ALIASES= (empty) installs no <FMT>toVTEX / <FMT>toVSND aliases.
+# ALIASES= (empty) installs no <FMT>toVTEX / <FMT>toVSND / MIDtoTONE aliases.
 
 CC         ?= gcc
 PKG_CONFIG ?= pkg-config
@@ -30,10 +30,11 @@ SRC         = src
 INC         = inc
 BUILD       = build
 PKGS        = libavformat libavcodec libswscale libswresample libavutil
-OBJ         = $(addprefix $(BUILD)/,main.o formats.o util.o image.o sound.o)
+OBJ         = $(addprefix $(BUILD)/,main.o formats.o util.o image.o sound.o tone.o v32synth.o)
 HDRS        = $(wildcard $(INC)/*.h)
 ALIASES    ?= PNGtoVTEX JPGtoVTEX JPEGtoVTEX GIFtoVTEX BMPtoVTEX TGAtoVTEX \
-              WAVtoVSND MP3toVSND OGGtoVSND FLACtoVSND M4AtoVSND
+              WAVtoVSND MP3toVSND OGGtoVSND FLACtoVSND M4AtoVSND \
+              MIDtoTONE MIDtoVSND TONEtoVSND
 
 PKG_CFLAGS  = $(shell $(PKG_CONFIG) --cflags $(PKGS))
 PKG_LIBS    = $(shell $(PKG_CONFIG) --libs $(PKGS)) -lm

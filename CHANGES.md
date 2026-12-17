@@ -2,7 +2,16 @@
 
 The dated history of MEDIAtoVIRCON, newest first.
 
-The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261207-release`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261217-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+
+## 20261217-dev: MIDI and V32SYNTH tone files
+
+- **MIDI to V32SYNTH** (`src/tone.c`): a Standard MIDI File (`.mid`, `.midi`; known by its `MThd` header) becomes a V32SYNTH tone file, `.tone`, for the V32SYNTH player of v32lua, v32cc, v32c++, V32BASIC and v32as. `--grid` (1 to 64, default 16) sets the note grid and `--voices` (1 to 8, default 8) the most notes at once. This is the conversion of v32lua's `v32tone midi`, so a project no longer needs that tool for it.
+- **Tone files to sounds**: a `.tone` file (or a MIDI file) is played through the V32SYNTH voice model into a `.vsnd` or a `.wav`, the same bytes as `v32tone bake` and `v32tone render`. `--song` picks the song or sound effect (default: the first song), `--loops` the passes of a looping song (1 to 100, default 1); `--bios` applies. A warning says when the mix is loud enough to clip.
+- **`-t, --to tone|vsnd|wav`** says what a music input becomes; otherwise the extension of `-o` does, else `.tone` from MIDI and `.vsnd` from `.tone`.
+- **Aliases** `MIDtoTONE`, `MIDtoVSND` and `TONEtoVSND` are installed (`TONEtoWAV` and the rest work under any name of that shape). `--list-formats` and `--identify` call the new kind `music`.
+- The V32SYNTH core (`src/v32synth.c`, `inc/v32synth.h`) is the same file as in the compilers; it gained `v32s_midi_data_to_tone`, which reads a MIDI file already in memory, so names in UTF-8 work on Windows too. The music paths use neither FFmpeg nor any other library.
+- Tests: 30 music checks in `tests/run_tests.sh`, written byte by byte like the rest.
 
 ## 20261207-release
 

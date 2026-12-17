@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "MEDIAtoVIRCON.h"
+#include "v32synth.h"
 #ifdef _WIN32
 #include <windows.h>
 #include <shellapi.h>
@@ -11,12 +12,13 @@
 static void usage(void)
 {
     puts("USAGE: " PROGNAME " [options] file...\n"
-         "Converts images to Vircon32 textures (.vtex) and sounds to Vircon32 sounds (.vsnd).\n"
+         "Converts images to Vircon32 textures (.vtex), sounds to Vircon32 sounds (.vsnd),\n"
+         "and MIDI files to V32SYNTH tone files (.tone), which it can also play into sounds.\n"
          "Options:\n"
          "  -h, --help           Displays this information\n"
          "  --version            Displays program and library versions\n"
          "  -o <file>            Output file (one input only); default: the input's name\n"
-         "                       with the extension .vtex or .vsnd\n"
+         "                       with the extension .vtex, .vsnd or .tone\n"
          "  -f, --format <fmt>   Read the input as <fmt> instead of detecting it\n"
          "                       (\"auto\" detects); --png, --jpeg, --wav ... do the same\n"
          "  --list-formats       Lists the input formats\n"
@@ -31,8 +33,16 @@ static void usage(void)
          "  --bios               Enforce the BIOS sound limit: 1048576 samples\n"
          "  -r <rate>            Output sample rate, 1000-100000 Hz (default 44100,\n"
          "                       Vircon32's own); 0 keeps the input's rate\n"
+         "Music (MIDI files, V32SYNTH .tone files):\n"
+         "  -t, --to <type>      What to make: tone (MIDI only), vsnd or wav; default: the\n"
+         "                       extension of -o, else tone from MIDI and vsnd from .tone\n"
+         "  --grid <n>           MIDI notes snap to 1/n notes: 1, 2, 4, 8, 16 (default), 32, 64\n"
+         "  --voices <n>         Most MIDI notes at once, 1-8 (default 8); more are dropped\n"
+         "  --song <name>        Song or sfx to play into a sound (default: the first song)\n"
+         "  --loops <n>          Passes of a looping song in a sound, 1-100 (default 1)\n"
          "Run under the name <FMT>toVTEX or <FMT>toVSND (PNGtoVTEX, WAVtoVSND, ...) the\n"
-         "input is read as <FMT> unless -f says otherwise.");
+         "input is read as <FMT> unless -f says otherwise; MIDtoTONE, MIDtoVSND, TONEtoVSND\n"
+         "and TONEtoWAV also choose what to make.");
 }
 
 static void version(void)
@@ -42,11 +52,15 @@ static void version(void)
     printf(PROGNAME " " VERSION "\nVircon32 media converter by Matthew Haas\n%s\n", snd);
 }
 
+static const char *kind_name(media_kind k)
+{
+    return k == KIND_IMAGE ? "image" : k == KIND_SOUND ? "sound" : "music";
+}
+
 static void list_formats(void)
 {
     for (size_t i = 0; i < nformats; i++)
-        printf("  %-5s %-6s %-30s %s\n", formats[i].name,
-               formats[i].kind == KIND_IMAGE ? "image" : "sound",
+        printf("  %-5s %-6s %-30s %s\n", formats[i].name, kind_name(formats[i].kind),
                formats[i].desc, formats[i].aliases);
 }
 
@@ -88,7 +102,7 @@ static const media_format *choose(const char *path, const media_format *forced, 
     return got;
 }
 
-static char *output_name(const char *in, media_kind kind)
+static char *output_name(const char *in, const char *ext)
 {
     size_t len = strlen(in), stem = len;
     for (size_t i = len; i-- > 0; ) {
@@ -98,20 +112,21 @@ static char *output_name(const char *in, media_kind kind)
             break;
         }
     }
-    char *out = malloc(stem + 6);
+    char *out = malloc(stem + strlen(ext) + 1);
     if (out) {
         memcpy(out, in, stem);
-        strcpy(out + stem, kind == KIND_IMAGE ? ".vtex" : ".vsnd");
+        strcpy(out + stem, ext);
     }
     return out;
 }
 
 static int run(int argc, char **argv)
 {
-    options o = { .rate = V32_NATIVE_RATE };
-    const media_format *forced = format_by_program(argv[0]);
+    options o = { .rate = V32_NATIVE_RATE, .grid = 16, .voices = V32S_MAX_CH, .loops = 1 };
+    music_target to = TO_DEFAULT;
+    const media_format *forced = format_by_program(argv[0], &to);
     const char *output = NULL;
-    int identify = 0, ninputs = 0, endopts = 0, sound_opt = 0, image_opt = 0;
+    int identify = 0, ninputs = 0, endopts = 0, sound_opt = 0, image_opt = 0, music_opt = 0;
     char **inputs = calloc((size_t)argc + 1, sizeof *inputs);
     if (!inputs) { diag("out of memory"); return 1; }
 
@@ -158,6 +173,32 @@ static int run(int argc, char **argv)
             v = NEXT();
             if (!number(v, 0, 1000000, &o.frame)) { diag("bad frame number '%s'", v); goto fail; }
             image_opt = 1;
+        } else if (!strcmp(a, "-t") || !strcmp(a, "--to")) {
+            v = NEXT();
+            if (!strcmp(v, "tone")) to = TO_TONE;
+            else if (!strcmp(v, "vsnd")) to = TO_VSND;
+            else if (!strcmp(v, "wav")) to = TO_WAV;
+            else { diag("unknown output type '%s' (tone, vsnd or wav)", v); goto fail; }
+            music_opt = 1;
+        } else if (!strcmp(a, "--grid")) {
+            v = NEXT();
+            if (!number(v, 1, 64, &num) || 64 % num) { diag("bad grid '%s' (1, 2, 4, 8, 16, 32 or 64)", v); goto fail; }
+            o.grid = (int)num;
+            music_opt = 1;
+        } else if (!strcmp(a, "--voices")) {
+            v = NEXT();
+            if (!number(v, 1, V32S_MAX_CH, &num)) { diag("bad voice count '%s' (1-%d)", v, V32S_MAX_CH); goto fail; }
+            o.voices = (int)num;
+            music_opt = 1;
+        } else if (!strcmp(a, "--loops")) {
+            v = NEXT();
+            if (!number(v, 1, 100, &num)) { diag("bad loop count '%s' (1-100)", v); goto fail; }
+            o.loops = (int)num;
+            music_opt = 1;
+        } else if (!strcmp(a, "--song")) {
+            o.song = NEXT();
+            if (!v32s_valid_name(o.song)) { diag("bad song name '%s' (letters, digits and _)", o.song); goto fail; }
+            music_opt = 1;
         } else if (a[1] == '-' && format_by_name(a + 2)) forced = format_by_name(a + 2);
         else { diag("unrecognized command line option '%s'", a); goto fail; }
     }
@@ -169,15 +210,24 @@ static int run(int argc, char **argv)
         const media_format *f = choose(inputs[i], forced, o.verbose);
         if (!f) { status = 1; continue; }
         if (identify) {
-            printf("%s: %s %s\n", inputs[i], f->name, f->kind == KIND_IMAGE ? "image" : "sound");
+            printf("%s: %s %s\n", inputs[i], f->name, kind_name(f->kind));
             continue;
         }
         if (f->kind == KIND_IMAGE && sound_opt) warning("\"%s\" is an image: -r ignored", inputs[i]);
-        if (f->kind == KIND_SOUND && image_opt) warning("\"%s\" is a sound: image options ignored", inputs[i]);
-        char *made = output ? NULL : output_name(inputs[i], f->kind);
+        if (f->kind != KIND_IMAGE && image_opt) warning("\"%s\" is not an image: image options ignored", inputs[i]);
+        if (f->kind != KIND_MUSIC && music_opt) warning("\"%s\" is not music: music options ignored", inputs[i]);
+        if (f->kind == KIND_MUSIC && sound_opt) warning("\"%s\" is music: it plays at %d Hz, -r ignored",
+                                                       inputs[i], V32_NATIVE_RATE);
+        music_target t = to;
+        if (f->kind == KIND_MUSIC && t == TO_DEFAULT && output) t = music_target_of(output);
+        if (f->kind == KIND_MUSIC && t == TO_DEFAULT) t = strcmp(f->name, "mid") ? TO_VSND : TO_TONE;
+        const char *ext = f->kind == KIND_IMAGE ? ".vtex" : f->kind == KIND_SOUND ? ".vsnd"
+                        : music_target_extension(t);
+        char *made = output ? NULL : output_name(inputs[i], ext);
         const char *out = output ? output : made;
         if (!out) { diag("out of memory"); status = 1; continue; }
         if (same_file(inputs[i], out)) { diag("output would overwrite the input \"%s\"", inputs[i]); status = 1; }
+        else if (f->kind == KIND_MUSIC) status |= convert_music(inputs[i], out, t, f, &o);
         else if (f->kind == KIND_IMAGE) status |= convert_image(inputs[i], out, f, &o);
         else status |= convert_sound(inputs[i], out, f, &o);
         free(made);

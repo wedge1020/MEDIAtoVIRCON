@@ -2,9 +2,9 @@
 
 [English](README.md) | [Español](README.es.md) | [Français](README.fr.md)
 
-All-in-one media converter for the [Vircon32](https://www.vircon32.com) fantasy console: images become textures (`.vtex`), sounds become sounds (`.vsnd`). A community companion to the stock `png2vircon` and `wav2vircon`.
+All-in-one media converter for the [Vircon32](https://www.vircon32.com) fantasy console: images become textures (`.vtex`), sounds become sounds (`.vsnd`), and MIDI files become V32SYNTH tone files (`.tone`), which it can also play into sounds. A community companion to the stock `png2vircon` and `wav2vircon`.
 
-`MEDIAtoVIRCON --version` prints `20261207-release`. The version is defined once, as `VERSION` in `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` stamps it into the man pages, the READMEs and `CHANGES.md`.
+`MEDIAtoVIRCON --version` prints `20261217-dev`. The version is defined once, as `VERSION` in `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` stamps it into the man pages, the READMEs and `CHANGES.md`.
 
 ## Requirements
 
@@ -18,7 +18,7 @@ All-in-one media converter for the [Vircon32](https://www.vircon32.com) fantasy 
 | OpenBSD | `pkg_add gmake ffmpeg` |
 | Haiku | `pkgman install ffmpeg6_devel pkgconfig` |
 
-A C compiler, pkg-config, FFmpeg 5.1 or later.
+A C compiler, pkg-config, FFmpeg 5.1 or later. The music conversions do not use FFmpeg.
 
 ## Building
 
@@ -47,6 +47,8 @@ MEDIAtoVIRCON --frame 3 walk.gif
 MEDIAtoVIRCON -f tga picture.dat       # read as TGA
 MEDIAtoVIRCON --identify *
 JPEGtoVTEX photo.jpg                    # format taken from the program name
+MEDIAtoVIRCON theme.mid                 # theme.tone (V32SYNTH)
+MEDIAtoVIRCON -o theme.vsnd theme.tone  # the tone file played into a sound
 ```
 
 | Option | Meaning |
@@ -60,17 +62,33 @@ JPEGtoVTEX photo.jpg                    # format taken from the program name
 | `--frame <n>` | frame of a multi-image file, from 0 |
 | `--bios` | enforce the BIOS sound limit (1048576 samples) |
 | `-r <rate>` | output sample rate (default 44100; 0 keeps the input's) |
+| `-t, --to tone\|vsnd\|wav` | what a music input becomes (default: the extension of `-o`, else `.tone` from MIDI and `.vsnd` from `.tone`) |
+| `--grid <n>` | MIDI notes snap to 1/n notes: 1, 2, 4, 8, 16 (default), 32 or 64 |
+| `--voices <n>` | most MIDI notes at once, 1 to 8 (default 8); the rest are dropped |
+| `--song <name>` | song or sound effect of a `.tone` file to play into a sound (default: the first song) |
+| `--loops <n>` | passes of a looping song in a sound, 1 to 100 (default 1) |
 | `-v, -h, --version` | verbose, help, versions |
 
 ## Input formats
 
 Images: PNG, JPEG, GIF, BMP, TIFF, WebP, TGA, Netpbm, PCX, ICO, XPM.
 Sounds: WAV, MP3, Ogg (Vorbis/Opus/FLAC), FLAC, AIFF, AU, M4A/MP4, AAC, WMA, VOC.
-What can actually be decoded depends on how your FFmpeg was built. Detection goes by content first, then extension.
+Music: Standard MIDI Files (`.mid`, `.midi`), V32SYNTH tone files (`.tone`).
+What can actually be decoded depends on how your FFmpeg was built (music excepted). Detection goes by content first, then extension; a `.tone` file is known by its extension.
+
+## Music: MIDI and V32SYNTH
+
+V32SYNTH is the tone synthesizer that v32lua, v32cc, v32c++, V32BASIC and v32as share: a `.tone` text file holds instruments and songs, the compiler puts small wave tables and note lists into the cartridge (`#tone`, `--#tone`, `'$TONE`, `%tone`), and a player in the game sounds them on the console's sound channels. A song costs a few kilobytes where the same music recorded as a `.vsnd` costs megabytes. The format is described in each compiler's `SYNTH.md`.
+
+- **MIDI to `.tone`** (`MEDIAtoVIRCON song.mid`): every note becomes a V32SYNTH note, quantized to `--grid` (sixteenth notes unless you say otherwise), with up to `--voices` notes at once. General MIDI instruments map to nine starting instruments (lead, keys, strings, pad, bass and four drums) at the top of the file: edit their waves, envelopes and volumes to taste. The song is named `main` and loops; the first tempo of the file is kept.
+- **`.tone` to a sound** (`MEDIAtoVIRCON song.tone`, `-o song.wav`): the song or sound effect is played through the same voice model as the player in the game, so the `.vsnd` or `.wav` sounds as the game will. Use it to preview a tone file, or to record a track for a game that plays sounds rather than running the player. `--song` picks a song or sound effect (the first song otherwise). A looping song gives one pass, or `--loops` passes, ending where it starts, so the sound loops cleanly; anything else gets its release tail. A warning names a mix loud enough to clip.
+- **MIDI straight to a sound** (`--to vsnd` or `-o song.vsnd`): the two steps at once.
+
+The results are the same, byte for byte, as v32lua's `v32tone midi`, `v32tone render` and `v32tone bake`.
 
 ## Format-named aliases
 
-Installed as symlinks (copies on Windows): `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND`, `FLACtoVSND` and `M4AtoVSND`. Any `<FMT>toVTEX` (image) or `<FMT>toVSND` (sound) name works, in any letter case, and fixes the input format; `-f` overrides it. None of these collide with the stock tool names.
+Installed as symlinks (copies on Windows): `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND`, `FLACtoVSND`, `M4AtoVSND`, `MIDtoTONE`, `MIDtoVSND` and `TONEtoVSND`. Any `<FMT>toVTEX` (image) or `<FMT>toVSND` (sound) name works, in any letter case, and fixes the input format; `-f` overrides it. For music, `MIDtoTONE`, `<FMT>toVSND` and `<FMT>toWAV` (`MID`, `MIDI` or `TONE`) also say what to make; `--to` overrides that. None of these collide with the stock tool names.
 
 ## Compared with the stock converters
 
@@ -83,3 +101,5 @@ Installed as symlinks (copies on Windows): `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX
 - Animated WebP needs FFmpeg 9.0 or later.
 - Output rates other than 44100 Hz are allowed but warned about.
 - Windows: the program needs the FFmpeg DLLs, so run it from MSYS2 or put its `bin` directory on the `PATH`.
+- MIDI files with SMPTE time are not read. A MIDI file that changes tempo keeps its first tempo (the `.tone` file says so in a comment).
+- `-r` does not apply to music: V32SYNTH plays at 44100 Hz.

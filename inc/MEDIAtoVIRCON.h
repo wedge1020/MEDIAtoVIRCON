@@ -1,5 +1,6 @@
-/* MEDIAtoVIRCON: convert images to Vircon32 textures (VTEX) and sounds to
- * Vircon32 sounds (VSND).  Shared declarations. */
+/* MEDIAtoVIRCON: convert images to Vircon32 textures (VTEX), sounds to
+ * Vircon32 sounds (VSND), and MIDI files to V32SYNTH tone files (.tone).
+ * Shared declarations. */
 #ifndef MEDIATOVIRCON_H
 #define MEDIATOVIRCON_H
 
@@ -7,7 +8,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define  VERSION  "20261207-release"
+#define  VERSION  "20261217-dev"
 
 #define PROGNAME           "MEDIAtoVIRCON"
 #define V32_TEXTURE_SIDE   1024                   /* largest texture width/height */
@@ -15,13 +16,17 @@
 #define V32_BIOS_SAMPLES   (1024u * 1024)         /* the BIOS sound               */
 #define V32_NATIVE_RATE    44100
 
-typedef enum { KIND_IMAGE, KIND_SOUND } media_kind;
+typedef enum { KIND_IMAGE, KIND_SOUND, KIND_MUSIC } media_kind;
+
+/* what a music input (MIDI, .tone) becomes */
+typedef enum { TO_DEFAULT, TO_TONE, TO_VSND, TO_WAV } music_target;
 
 typedef struct {
     const char *name;     /* canonical name, as given to -f                      */
     const char *aliases;  /* space separated: other names and file extensions    */
     media_kind  kind;
-    const char *decoder;  /* FFmpeg decoder (images) or demuxer (sounds, GIF, ICO) */
+    const char *decoder;  /* FFmpeg decoder (images) or demuxer (sounds, GIF, ICO);
+                             "" for music, which FFmpeg never sees             */
     const char *desc;
 } media_format;
 
@@ -33,6 +38,10 @@ typedef struct {
     int         point;           /* --filter point (else lanczos)                */
     int         bios;            /* --bios: apply the BIOS sound limit          */
     long        frame;           /* --frame: which image of a multi-image file   */
+    int         grid;            /* --grid: MIDI notes snap to 1/grid notes      */
+    int         voices;          /* --voices: most notes a MIDI file plays at once */
+    int         loops;           /* --loops: passes of a looping song in a sound */
+    const char *song;            /* --song: which song of a .tone file; NULL: the first */
 } options;
 
 /* formats.c */
@@ -41,7 +50,7 @@ extern const size_t       nformats;
 const media_format *format_by_name(const char *name);
 const media_format *format_by_extension(const char *path);
 const media_format *format_by_content(const unsigned char *d, size_t n);
-const media_format *format_by_program(const char *argv0);
+const media_format *format_by_program(const char *argv0, music_target *to);
 
 /* util.c */
 void  diag(const char *fmt, ...);                       /* "MEDIAtoVIRCON: error: ..." */
@@ -57,5 +66,11 @@ int   write_output(const char *path, const char *signature,
 int  convert_image(const char *in, const char *out, const media_format *f, const options *o);
 int  convert_sound(const char *in, const char *out, const media_format *f, const options *o);
 void sound_library_version(char *buf, size_t n);
+
+/* tone.c: MIDI -> .tone, and .tone or MIDI -> .vsnd or .wav (to says which) */
+int          convert_music(const char *in, const char *out, music_target to,
+                           const media_format *f, const options *o);
+music_target music_target_of(const char *path);
+const char  *music_target_extension(music_target t);
 
 #endif

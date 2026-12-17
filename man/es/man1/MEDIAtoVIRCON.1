@@ -1,11 +1,13 @@
-.TH MEDIAtoVIRCON 1 "2026-12-07" "MEDIAtoVIRCON 20261207-release" "Vircon32"
+.TH MEDIAtoVIRCON 1 "2026-12-17" "MEDIAtoVIRCON 20261217-dev" "Vircon32"
 .SH NAME
-MEDIAtoVIRCON \- convierte im\['a]genes y sonidos para la consola virtual Vircon32
+MEDIAtoVIRCON \- convierte im\['a]genes, sonidos y m\['u]sica para la consola virtual Vircon32
 .SH SYNOPSIS
 .B MEDIAtoVIRCON
 [\fIoptions\fR] \fIfile\fR...
 .SH DESCRIPTION
 Convierte im\['a]genes en texturas Vircon32 (VTEX, RGBA de 8 bits, m\['a]ximo 1024x1024) y sonidos en sonidos Vircon32 (VSND, est\['e]reo de 16 bits, 44100 Hz por defecto). El formato se detecta por el contenido o la extensi\['o]n.
+.PP
+M\['u]sica: un archivo MIDI est\['a]ndar pasa a ser un archivo de tonos V32SYNTH (\fB.tone\fR), los instrumentos y canciones que el reproductor V32SYNTH de v32lua, v32cc, v32c++, V32BASIC y v32as hace sonar en el juego. Un \fB.tone\fR, o un MIDI, tambi\['e]n puede tocarse con el mismo modelo de voces en un sonido (\fB.vsnd\fR o \fB.wav\fR), para escucharlo o grabar una pista. FFmpeg no interviene.
 .SH OPTIONS
 .TP
 .BR \-h ", " \-\-help
@@ -45,9 +47,24 @@ Fotograma de un archivo con varias im\['a]genes, desde 0.
 Aplica el l\['i]mite del sonido de BIOS: 1048576 muestras.
 .TP
 .BI \-r " rate"
-Frecuencia de muestreo de salida, 1000\-100000; 0 conserva la de entrada.
+Frecuencia de muestreo de salida, 1000\-100000; 0 conserva la de entrada. No se aplica a la m\['u]sica, que suena a 44100 Hz.
+.TP
+.BI \-t " tipo\fR, \fP" \-\-to " tipo"
+En qu\['e] se convierte una entrada de m\['u]sica: \fBtone\fR (solo MIDI), \fBvsnd\fR o \fBwav\fR. Por defecto: la extensi\['o]n de \fB\-o\fR, si no \fB.tone\fR desde MIDI y \fB.vsnd\fR desde \fB.tone\fR.
+.TP
+.BI \-\-grid " n"
+Las notas MIDI se ajustan a 1/\fIn\fR: 1, 2, 4, 8, 16 (por defecto), 32 o 64.
+.TP
+.BI \-\-voices " n"
+M\['a]ximo de notas MIDI a la vez, 1\-8 (por defecto 8); las dem\['a]s se descartan.
+.TP
+.BI \-\-song " nombre"
+Canci\['o]n o efecto de un archivo de tonos que se toca en un sonido (por defecto: la primera canci\['o]n).
+.TP
+.BI \-\-loops " n"
+Pasadas de una canci\['o]n en bucle dentro de un sonido, 1\-100 (por defecto 1).
 .SH NOMBRES DE FORMATO
-Ejecutado con el nombre \fIFORMATO\fBtoVTEX\fR o \fIFORMATO\fBtoVSND\fR (por ejemplo \fBJPEGtoVTEX\fR), la entrada se lee en ese formato salvo que \fB\-f\fR indique otro.
+Ejecutado con el nombre \fIFORMATO\fBtoVTEX\fR o \fIFORMATO\fBtoVSND\fR (por ejemplo \fBJPEGtoVTEX\fR), la entrada se lee en ese formato salvo que \fB\-f\fR indique otro. \fBMIDtoTONE\fR, \fBMIDtoVSND\fR, \fBTONEtoVSND\fR y \fBTONEtoWAV\fR indican adem\['a]s en qu\['e] se convierte una entrada de m\['u]sica, salvo que \fB\-\-to\fR indique otra cosa.
 .SH ESTADO DE SALIDA
 0 si se convirtieron todas las entradas; 1 en caso contrario.
 .SH SEE ALSO

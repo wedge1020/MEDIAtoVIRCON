@@ -29,6 +29,8 @@ const media_format formats[] = {
     { "aac",  "adts",              KIND_SOUND, "aac",  "raw AAC (ADTS)" },
     { "wma",  "asf",               KIND_SOUND, "asf",  "Windows Media Audio" },
     { "voc",  "",                  KIND_SOUND, "voc",  "Creative Voice" },
+    { "mid",  "midi smf",          KIND_MUSIC, "",     "Standard MIDI File" },
+    { "tone", "",                  KIND_MUSIC, "",     "V32SYNTH tone file" },
 };
 const size_t nformats = sizeof formats / sizeof formats[0];
 
@@ -73,23 +75,29 @@ const media_format *format_by_extension(const char *path)
     return dot && dot[1] ? format_by_name(dot + 1) : NULL;
 }
 
-/* "JPEGtoVTEX", "WAVtoVSND.exe" ... -> that format (any letter case).  The ending
- * must suit the format: "WAVtoVTEX", "MEDIAtoVIRCON" and the rest -> NULL (autodetect). */
-const media_format *format_by_program(const char *argv0)
+/* "JPEGtoVTEX", "WAVtoVSND.exe", "MIDtoTONE" ... -> that format (any letter case),
+ * and for music what it becomes (*to; may be NULL).  The ending must suit the
+ * format: "WAVtoVTEX", "TONEtoTONE", "MEDIAtoVIRCON" and the rest -> NULL (autodetect). */
+const media_format *format_by_program(const char *argv0, music_target *to)
 {
-    static const char *const suffix[] = { "toVTEX", "toVSND" };
-    static const media_kind kind[] = { KIND_IMAGE, KIND_SOUND };
+    static const char *const suffix[] = { "toVTEX", "toVSND", "toVSND", "toTONE", "toWAV" };
+    static const media_kind kind[] = { KIND_IMAGE, KIND_SOUND, KIND_MUSIC, KIND_MUSIC, KIND_MUSIC };
+    static const music_target target[] = { TO_DEFAULT, TO_DEFAULT, TO_VSND, TO_TONE, TO_WAV };
     char base[64];
     size_t len;
     snprintf(base, sizeof base, "%s", base_name(argv0));
     len = strlen(base);
     if (len > 4 && ieq(base + len - 4, ".exe", 4)) base[len -= 4] = '\0';
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 5; i++) {
         size_t s = strlen(suffix[i]);
         if (len > s && ieq(base + len - s, suffix[i], s)) {
-            base[len - s] = '\0';
-            const media_format *f = format_by_name(base);
-            return f && f->kind == kind[i] ? f : NULL;
+            char name[64];
+            snprintf(name, sizeof name, "%.*s", (int)(len - s), base);
+            const media_format *f = format_by_name(name);
+            if (!f || f->kind != kind[i]) continue;
+            if (target[i] == TO_TONE && strcmp(f->name, "mid")) continue;   /* only MIDI becomes .tone */
+            if (to) *to = target[i];
+            return f;
         }
     }
     return NULL;
@@ -113,6 +121,7 @@ const media_format *format_by_content(const unsigned char *d, size_t n)
     else if (HAS(4, "ftyp"))                                 f = "m4a";
     else if (HAS(0, "\x30\x26\xb2\x75\x8e\x66\xcf\x11"))     f = "wma";
     else if (HAS(0, "Creative Voice File\x1a"))              f = "voc";
+    else if (HAS(0, "MThd") && HAS(4, "\0\0\0"))              f = "mid";
     else if (HAS(0, "/* XPM */"))                            f = "xpm";
     else if (HAS(0, "\0\0\1\0"))                             f = "ico";
     else if (HAS(0, "BM") && HAS(6, "\0\0\0\0"))             f = "bmp";
