@@ -5,7 +5,7 @@ MEDIAtoVIRCON \- convertit images, sons et musique pour la console virtuelle Vir
 .B MEDIAtoVIRCON
 [\fIoptions\fR] \fIfile\fR...
 .SH DESCRIPTION
-Convertit les images en textures Vircon32 (VTEX, RGBA 8 bits, 1024x1024 au plus) et les sons en sons Vircon32 (VSND, st\['e]r\['e]o 16 bits, 44100 Hz par d\['e]faut). Le format est d\['e]tect\['e] d'apr\[`e]s le contenu ou l'extension.
+Convertit les images en textures Vircon32 (VTEX, RGBA 8 bits, 1024x1024 au plus) et les sons en sons Vircon32 (VSND, st\['e]r\['e]o 16 bits, 44100 Hz par d\['e]faut). Le format est d\['e]tect\['e] d'apr\[`e]s le contenu ou l'extension. Les images et les sons sont lus avec FFmpeg. Un son contient au plus 268435456 \['e]chantillons.
 .PP
 Musique : un fichier MIDI standard devient un fichier de tons V32SYNTH (\fB.tone\fR), les instruments et morceaux que le lecteur V32SYNTH de v32lua, v32cc, v32c++, V32BASIC et v32as fait sonner dans le jeu. Un \fB.tone\fR, ou un MIDI, peut aussi \[^e]tre jou\['e] par le m\[^e]me mod\[`e]le de voix en son (\fB.vsnd\fR ou \fB.wav\fR), pour l'\['e]couter ou enregistrer une piste. FFmpeg n'intervient pas.
 .SH OPTIONS
@@ -19,8 +19,8 @@ Affiche les versions du programme et des biblioth\[`e]ques.
 .BI \-o " file"
 Fichier de sortie (une seule entr\['e]e).
 .TP
-.BI \-f " format"
-Format de l'entr\['e]e ; \fBauto\fR le d\['e]tecte. \fB\-\-png\fR, \fB\-\-wav\fR, etc. sont des raccourcis.
+.BI \-f " format\fR, \fP" \-\-format " format"
+Lit l'entr\['e]e au format \fIformat\fR ; \fBauto\fR le d\['e]tecte. \fB\-\-png\fR, \fB\-\-wav\fR, etc. sont des raccourcis.
 .TP
 .B \-\-list\-formats
 Liste les formats d'entr\['e]e.
@@ -31,11 +31,11 @@ Indique seulement le format de chaque entr\['e]e.
 .B \-v
 Mode d\['e]taill\['e].
 .TP
-.BI \-s " WxH"
-Redimensionne l'image.
+.BI \-s " W\fRx\fPH"
+Redimensionne une image en W par H.
 .TP
 .B \-\-fit
-R\['e]duit une image trop grande en gardant les proportions.
+R\['e]duit une image trop grande pour qu'elle tienne dans une texture, en gardant les proportions.
 .TP
 .BI \-\-filter " name"
 \fBlanczos\fR (par d\['e]faut) ou \fBpoint\fR.
@@ -44,7 +44,7 @@ R\['e]duit une image trop grande en gardant les proportions.
 Image d'un fichier qui en contient plusieurs, \[`a] partir de 0.
 .TP
 .B \-\-bios
-Applique la limite du son de BIOS : 1048576 \['e]chantillons.
+Applique la limite du son de BIOS : 1048576 \['e]chantillons (les textures de BIOS ont la limite habituelle).
 .TP
 .BI \-r " rate"
 Fr\['e]quence d'\['e]chantillonnage de sortie, 1000\-100000 ; 0 garde celle d'entr\['e]e. Ne s'applique pas \[`a] la musique, jou\['e]e \[`a] 44100 Hz.
@@ -64,7 +64,7 @@ Morceau ou effet d'un fichier de tons \[`a] jouer en son (par d\['e]faut : le pr
 .BI \-\-loops " n"
 Passages d'un morceau en boucle dans un son, 1\-100 (1 par d\['e]faut).
 .SH NOMS DE FORMAT
-Lanc\['e] sous le nom \fIFORMAT\fBtoVTEX\fR ou \fIFORMAT\fBtoVSND\fR (par exemple \fBJPEGtoVTEX\fR), le programme lit l'entr\['e]e dans ce format, sauf indication contraire de \fB\-f\fR. \fBMIDtoTONE\fR, \fBMIDtoVSND\fR, \fBTONEtoVSND\fR et \fBTONEtoWAV\fR disent aussi ce que devient une entr\['e]e musicale, sauf indication contraire de \fB\-\-to\fR.
+Lanc\['e] sous le nom \fIFORMAT\fBtoVTEX\fR (images) ou \fIFORMAT\fBtoVSND\fR (sons), par exemple \fBJPEGtoVTEX\fR, le programme lit l'entr\['e]e dans ce format, sauf indication contraire de \fB\-f\fR. \fBMIDtoTONE\fR, \fBMIDtoVSND\fR, \fBTONEtoVSND\fR et \fBTONEtoWAV\fR disent aussi ce que devient une entr\['e]e musicale, sauf indication contraire de \fB\-\-to\fR.
 .SH CODE DE RETOUR
 0 si toutes les entr\['e]es ont \['e]t\['e] converties, 1 sinon.
 .SH SEE ALSO

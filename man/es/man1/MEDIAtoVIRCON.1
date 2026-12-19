@@ -5,7 +5,7 @@ MEDIAtoVIRCON \- convierte im\['a]genes, sonidos y m\['u]sica para la consola vi
 .B MEDIAtoVIRCON
 [\fIoptions\fR] \fIfile\fR...
 .SH DESCRIPTION
-Convierte im\['a]genes en texturas Vircon32 (VTEX, RGBA de 8 bits, m\['a]ximo 1024x1024) y sonidos en sonidos Vircon32 (VSND, est\['e]reo de 16 bits, 44100 Hz por defecto). El formato se detecta por el contenido o la extensi\['o]n.
+Convierte im\['a]genes en texturas Vircon32 (VTEX, RGBA de 8 bits, m\['a]ximo 1024x1024) y sonidos en sonidos Vircon32 (VSND, est\['e]reo de 16 bits, 44100 Hz por defecto). El formato se detecta por el contenido o la extensi\['o]n. Las im\['a]genes y los sonidos se leen con FFmpeg. Un sonido tiene como m\['a]ximo 268435456 muestras.
 .PP
 M\['u]sica: un archivo MIDI est\['a]ndar pasa a ser un archivo de tonos V32SYNTH (\fB.tone\fR), los instrumentos y canciones que el reproductor V32SYNTH de v32lua, v32cc, v32c++, V32BASIC y v32as hace sonar en el juego. Un \fB.tone\fR, o un MIDI, tambi\['e]n puede tocarse con el mismo modelo de voces en un sonido (\fB.vsnd\fR o \fB.wav\fR), para escucharlo o grabar una pista. FFmpeg no interviene.
 .SH OPTIONS
@@ -19,8 +19,8 @@ Muestra las versiones del programa y las bibliotecas.
 .BI \-o " file"
 Archivo de salida (una sola entrada).
 .TP
-.BI \-f " format"
-Formato de la entrada; \fBauto\fR lo detecta. \fB\-\-png\fR, \fB\-\-wav\fR, etc. son atajos.
+.BI \-f " formato\fR, \fP" \-\-format " formato"
+Lee la entrada como \fIformato\fR; \fBauto\fR lo detecta. \fB\-\-png\fR, \fB\-\-wav\fR, etc. son atajos.
 .TP
 .B \-\-list\-formats
 Lista los formatos de entrada.
@@ -31,11 +31,11 @@ Solo informa del formato de cada entrada.
 .B \-v
 Modo detallado.
 .TP
-.BI \-s " WxH"
-Redimensiona la imagen.
+.BI \-s " W\fRx\fPH"
+Redimensiona una imagen a W por H.
 .TP
 .B \-\-fit
-Reduce una imagen demasiado grande, conservando las proporciones.
+Reduce una imagen demasiado grande para que quepa en una textura, conservando las proporciones.
 .TP
 .BI \-\-filter " name"
 \fBlanczos\fR (por defecto) o \fBpoint\fR.
@@ -44,7 +44,7 @@ Reduce una imagen demasiado grande, conservando las proporciones.
 Fotograma de un archivo con varias im\['a]genes, desde 0.
 .TP
 .B \-\-bios
-Aplica el l\['i]mite del sonido de BIOS: 1048576 muestras.
+Aplica el l\['i]mite del sonido de BIOS: 1048576 muestras (las texturas de BIOS tienen el l\['i]mite habitual).
 .TP
 .BI \-r " rate"
 Frecuencia de muestreo de salida, 1000\-100000; 0 conserva la de entrada. No se aplica a la m\['u]sica, que suena a 44100 Hz.
@@ -64,7 +64,7 @@ Canci\['o]n o efecto de un archivo de tonos que se toca en un sonido (por defect
 .BI \-\-loops " n"
 Pasadas de una canci\['o]n en bucle dentro de un sonido, 1\-100 (por defecto 1).
 .SH NOMBRES DE FORMATO
-Ejecutado con el nombre \fIFORMATO\fBtoVTEX\fR o \fIFORMATO\fBtoVSND\fR (por ejemplo \fBJPEGtoVTEX\fR), la entrada se lee en ese formato salvo que \fB\-f\fR indique otro. \fBMIDtoTONE\fR, \fBMIDtoVSND\fR, \fBTONEtoVSND\fR y \fBTONEtoWAV\fR indican adem\['a]s en qu\['e] se convierte una entrada de m\['u]sica, salvo que \fB\-\-to\fR indique otra cosa.
+Ejecutado con el nombre \fIFORMATO\fBtoVTEX\fR (im\['a]genes) o \fIFORMATO\fBtoVSND\fR (sonidos), por ejemplo \fBJPEGtoVTEX\fR, la entrada se lee en ese formato salvo que \fB\-f\fR indique otro. \fBMIDtoTONE\fR, \fBMIDtoVSND\fR, \fBTONEtoVSND\fR y \fBTONEtoWAV\fR indican adem\['a]s en qu\['e] se convierte una entrada de m\['u]sica, salvo que \fB\-\-to\fR indique otra cosa.
 .SH ESTADO DE SALIDA
 0 si se convirtieron todas las entradas; 1 en caso contrario.
 .SH SEE ALSO

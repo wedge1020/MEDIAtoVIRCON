@@ -8,6 +8,8 @@ The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h
 
 - **V32SYNTH**: `wave=epiano`, `organ`, `strings`, `reed`, `flute`, `brass`, `marimba` and `choir`, mellower than `saw` and the pulses. They follow the old waves in the list, so every existing `.tone` file gives the same data. The same `v32synth.c` and `v32synth.h` as in v32lua 20261219-dev.
 
+- **Docs: Spanish and French man pages in line with the English**: `-f format, --format format`, the DESCRIPTION sentences on FFmpeg and the 268435456-sample limit, and smaller fixes (`-s` "W by H", `--fit`, `--bios`, FORMAT NAMES). The READMEs already matched.
+
 ## 20261217-dev: MIDI and V32SYNTH tone files
 
 - **Fix (2026-12-18, V32SYNTH core)**: a bracket ends an instrument's name; `[c @maj]2 d` and `@maj[c]2` were written out as `@majd` and `@majc` and refused. The same `src/v32synth.c` as in v32lua 20261218-dev.
