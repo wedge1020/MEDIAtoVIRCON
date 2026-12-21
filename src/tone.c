@@ -3,8 +3,9 @@
  * A MIDI file becomes a .tone file: instruments and one looping song, notes
  * quantized to a grid, for the V32SYNTH player of v32lua, v32cc, v32c++,
  * V32BASIC and v32as to play in the game.  A .tone file (or a MIDI file) can
- * also be played through the same voice model into a sound, .vsnd or .wav: a
- * preview, or a recorded track for a game that does not use the player.
+ * also be played through the same voice model into a sound: .vsnd or .wav (a
+ * preview, or a recorded track for a game that does not use the player), or
+ * .mp3 (to listen to outside the game).
  * The work is done by src/v32synth.c, the V32SYNTH core the compilers share. */
 #include <errno.h>
 #include <math.h>
@@ -17,7 +18,7 @@
 
 const char *music_target_extension(music_target t)
 {
-    return t == TO_TONE ? ".tone" : t == TO_WAV ? ".wav" : ".vsnd";
+    return t == TO_TONE ? ".tone" : t == TO_WAV ? ".wav" : t == TO_MP3 ? ".mp3" : ".vsnd";
 }
 
 /* what an output name asks for, by its extension; TO_DEFAULT if it says nothing */
@@ -28,6 +29,7 @@ music_target music_target_of(const char *path)
     if (!strcmp(dot, ".tone") || !strcmp(dot, ".TONE")) return TO_TONE;
     if (!strcmp(dot, ".wav")  || !strcmp(dot, ".WAV"))  return TO_WAV;
     if (!strcmp(dot, ".vsnd") || !strcmp(dot, ".VSND")) return TO_VSND;
+    if (!strcmp(dot, ".mp3")  || !strcmp(dot, ".MP3"))  return TO_MP3;
     return TO_DEFAULT;
 }
 
@@ -130,9 +132,38 @@ static void put16(unsigned char *b, int16_t v)
     b[1] = (uint16_t)v >> 8;
 }
 
-static int write_sound(const char *out, music_target to, const float *st, long n)
+/* bring the loudest sample to db dBFS */
+static void set_peak(float *st, long n, double db)
+{
+    float most = 0;
+    for (long i = 0; i < n * 2; i++)
+        if (fabsf(st[i]) > most) most = fabsf(st[i]);
+    if (most <= 0) return;                     /* silence stays silence */
+    float gain = (float)(pow(10.0, db / 20.0) * (32767.0 / 32768.0)) / most;
+    for (long i = 0; i < n * 2; i++) st[i] *= gain;
+}
+
+/* fade the last len sample pairs of st (n pairs long) down to silence */
+static void fade_out(float *st, long n, long len)
+{
+    for (long i = 0; i < len; i++) {
+        float g = (float)(len - 1 - i) / (float)len;
+        st[2 * (n - len + i)] *= g;
+        st[2 * (n - len + i) + 1] *= g;
+    }
+}
+
+static int write_sound(const char *out, music_target to, const float *st, long n, const char *title)
 {
     long count = n > 0 ? n : 1;
+    if (to == TO_MP3) {
+        int16_t *s = calloc((size_t)count, 4);
+        if (!s) { diag("out of memory"); return 1; }
+        for (long i = 0; i < n * 2; i++) s[i] = clip16(st[i]);
+        int rc = write_mp3(out, s, count, title);
+        free(s);
+        return rc;
+    }
     unsigned char *s = calloc((size_t)count, 4);
     if (!s) { diag("out of memory"); return 1; }
     for (long i = 0; i < n * 2; i++) put16(s + 2 * i, clip16(st[i]));
@@ -169,7 +200,7 @@ int convert_music(const char *in, const char *out, music_target to, const media_
     if (!data) return 1;
     if (to == TO_TONE) {
         if (midi) rc = midi_to_tone_file((const unsigned char *)data, n, in, out, o);
-        else diag("\"%s\" is already a tone file (it can become a .vsnd or a .wav)", in);
+        else diag("\"%s\" is already a tone file (it can become a .vsnd, a .wav or an .mp3)", in);
         goto done;
     }
     if (midi) {
@@ -184,9 +215,26 @@ int convert_music(const char *in, const char *out, music_target to, const media_
     if (!doc) { diag("%s", err); goto done; }
     int song = pick_song(doc, in, o->song);
     if (song < 0) goto done;
+    /* A fade goes on into the loop after the last pass: play enough further
+     * passes to cover it, then cut.  A song that does not loop ends by itself. */
+    const V32SSong *sg = &doc->songs[song];
+    double seconds = o->fade >= 0 ? o->fade : to == TO_MP3 ? MP3_FADE : 0;
+    long pass = 0, fade = 0;
+    int extra = 0;
+    for (int k = 0; k < sg->nch; k++)
+        if (sg->ch[k].frames > pass) pass = sg->ch[k].frames;
+    pass *= V32S_RATE / V32S_FPS;
+    if (sg->loop && pass > 0) {
+        fade = lround(seconds * V32S_RATE);
+        extra = (int)((fade + pass - 1) / pass);
+    }
     long loop_start;
-    long samples = v32s_render(doc, song, o->loops, &st, &loop_start);
+    long samples = v32s_render(doc, song, o->loops + extra, &st, &loop_start);
     if (!st) { diag("out of memory"); goto done; }
+    if (fade) {
+        samples = pass * o->loops + fade;
+        fade_out(st, samples, fade);
+    }
     size_t limit = o->bios ? V32_BIOS_SAMPLES : V32_MAX_SAMPLES;
     if ((size_t)samples > limit) {
         diag("\"%s\": %s is longer than %s (%ld samples)", in, doc->songs[song].name,
@@ -196,11 +244,13 @@ int convert_music(const char *in, const char *out, music_target to, const media_
     if (v32s_render_wraps > 0)
         warning("\"%s\": the mix went past 16 bits in %ld samples; the console wraps them (clicks): "
                 "lower some instrument volumes", in, v32s_render_wraps);
+    if (o->peak_set == PEAK_AT) set_peak(st, samples, o->peak);
+    else if (o->peak_set == PEAK_DEFAULT && to == TO_MP3) set_peak(st, samples, MP3_PEAK);
     if (o->verbose)
         printf("%s %s, %d channel(s)%s -> %ld samples (%.2f s)\n", doc->songs[song].is_sfx ? "sfx" : "song",
                doc->songs[song].name, doc->songs[song].nch,
                doc->songs[song].loop ? ", loops (one pass per --loops)" : "", samples, (double)samples / V32S_RATE);
-    rc = write_sound(out, to, st, samples);
+    rc = write_sound(out, to, st, samples, o->title ? o->title : doc->songs[song].name);
     if (!rc && o->verbose) printf("wrote \"%s\"\n", out);
 done:
     free(st);

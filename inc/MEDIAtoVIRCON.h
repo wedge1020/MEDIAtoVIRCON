@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define  VERSION  "20261219-dev"
+#define  VERSION  "20261221-dev"
 
 #define PROGNAME           "MEDIAtoVIRCON"
 #define V32_TEXTURE_SIDE   1024                   /* largest texture width/height */
@@ -19,7 +19,12 @@
 typedef enum { KIND_IMAGE, KIND_SOUND, KIND_MUSIC } media_kind;
 
 /* what a music input (MIDI, .tone) becomes */
-typedef enum { TO_DEFAULT, TO_TONE, TO_VSND, TO_WAV } music_target;
+typedef enum { TO_DEFAULT, TO_TONE, TO_VSND, TO_WAV, TO_MP3 } music_target;
+
+enum { PEAK_DEFAULT, PEAK_OFF, PEAK_AT };
+
+#define MP3_FADE   8.0           /* seconds a looping song fades out over, in an MP3 */
+#define MP3_PEAK  (-1.0)         /* dBFS an MP3's loudest sample is brought to       */
 
 typedef struct {
     const char *name;     /* canonical name, as given to -f                      */
@@ -42,6 +47,10 @@ typedef struct {
     int         voices;          /* --voices: most notes a MIDI file plays at once */
     int         loops;           /* --loops: passes of a looping song in a sound */
     const char *song;            /* --song: which song of a .tone file; NULL: the first */
+    double      fade;            /* --fade: seconds; below 0: the output's default */
+    int         peak_set;        /* --peak: PEAK_DEFAULT, PEAK_OFF or PEAK_AT    */
+    double      peak;            /* --peak: dBFS, with PEAK_AT                   */
+    const char *title;           /* --title: of an MP3; NULL: the song's name    */
 } options;
 
 /* formats.c */
@@ -67,7 +76,10 @@ int  convert_image(const char *in, const char *out, const media_format *f, const
 int  convert_sound(const char *in, const char *out, const media_format *f, const options *o);
 void sound_library_version(char *buf, size_t n);
 
-/* tone.c: MIDI -> .tone, and .tone or MIDI -> .vsnd or .wav (to says which) */
+/* mp3.c: n pairs of 16-bit samples -> an MP3; returns 0 on success, errors printed */
+int write_mp3(const char *out, const int16_t *s, long n, const char *title);
+
+/* tone.c: MIDI -> .tone, and .tone or MIDI -> .vsnd, .wav or .mp3 (to says which) */
 int          convert_music(const char *in, const char *out, music_target to,
                            const media_format *f, const options *o);
 music_target music_target_of(const char *path);

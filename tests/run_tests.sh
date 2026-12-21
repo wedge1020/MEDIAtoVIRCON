@@ -123,6 +123,48 @@ deny too-long-bios "$M" --bios --loops 30 -o big.vsnd n.tone
 check identify-music "$M" --identify n.mid s.tone
 grep -q 'n.mid: mid music' log && grep -q 's.tone: tone music' log && ok || bad identify-music-text
 
+# --fade and --peak.  s.tone's song does not loop, so --fade leaves it alone
+check fade-oneshot "$M" --fade 2 -o f1.wav s.tone
+"$M" -o f0.wav s.tone >log 2>&1; same f0.wav f1.wav && ok || bad fade-oneshot-same
+# n.tone is one pass of 88200 samples; 1 s of fade adds 44100, and the last is silent
+check fade-loop "$M" --fade 1 -o f.wav n.tone
+[ "$(wc -c <f.wav | tr -d ' ')" = $((44 + 132300 * 4)) ] && ok || bad fade-size
+tail -c 4 f.wav >h.bin; is fade-ends-silent h.bin 00000000
+# a fade longer than the loop goes round it more than once
+check fade-long "$M" --fade 5 -o f5.wav n.tone
+[ "$(wc -c <f5.wav | tr -d ' ')" = $((44 + 308700 * 4)) ] && ok || bad fade-long-size
+check peak "$M" --peak 0 -o pk.wav s.tone
+od -An -v -td2 -j44 pk.wav | tr -s ' ' '\n' | grep -qE '^-?32767$' && ok || bad peak-level
+"$M" --peak off -o po.wav s.tone >log 2>&1; same po.wav f0.wav && ok || bad peak-off-same
+deny bad-fade "$M" --fade 61 s.tone
+deny bad-peak "$M" --peak 1 s.tone
+
+# MP3: only where this FFmpeg can encode it
+if "$M" -o x.mp3 n.tone >log 2>&1; then
+    ok
+    first x.mp3 3 >h.bin; is mp3-id3 h.bin 494433
+    grep -q main x.mp3 && ok || bad mp3-title
+    check mp3-to "$M" --to mp3 s.tone
+    [ -s s.mp3 ] && ok || bad mp3-to-made
+    check mp3-midi "$M" --title "A Tune" -o mid.mp3 n.mid
+    grep -q 'A Tune' mid.mp3 && ok || bad mp3-given-title
+    deny mp3-nowhere "$M" -o no/such/dir.mp3 n.tone
+    if command -v ffprobe >/dev/null 2>&1; then
+        # 2 s of song and 8 s of fade
+        got=$(ffprobe -v error -show_entries format=duration -of csv=p=0 x.mp3 | awk '{ print ($1 > 9.9 && $1 < 10.1) }')
+        [ "$got" = 1 ] && ok || bad mp3-duration
+    fi
+    if ln -s "$M" TONEtoMP3 2>/dev/null; then
+        cp s.tone named.tone
+        check by-name-mp3 ./TONEtoMP3 named.tone
+        [ -s named.mp3 ] && ok || bad by-name-mp3-made
+    fi
+elif grep -q 'no MP3 encoder' log; then
+    echo "(MP3 tests skipped: this FFmpeg has no MP3 encoder)"
+else
+    bad mp3; cat log
+fi
+
 # named after a format
 if ln -s "$M" PPMtoVTEX 2>/dev/null; then
     check by-name ./PPMtoVTEX -o n.vtex pic.dat

@@ -2,7 +2,17 @@
 
 The dated history of MEDIAtoVIRCON, newest first.
 
-The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261219-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261221-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+
+## 20261221-dev: MP3 output, TONEtoWAV and TONEtoMP3
+
+- **MP3 from music** (`src/mp3.c`): a `.tone` or MIDI file can be played into an `.mp3` (`-o song.mp3`, `--to mp3`, or the name `TONEtoMP3` / `MIDtoMP3`), through FFmpeg's MP3 encoder (libmp3lame at quality 2, or another at 192 kbit/s).
+- **`--fade <seconds>`** (0 to 60): after the passes of a looping song, go on into the loop and fade out. Default: 8 for MP3, 0 for `.wav` and `.vsnd`.
+- **`--peak <dB>|off`** (-60 to 0 dBFS): bring the loudest sample to that level. Default: -1 for MP3, off for `.wav` and `.vsnd`.
+- **`--title <text>`**: the title tag of an MP3 (default: the song's name).
+- **Aliases** `TONEtoWAV` and `TONEtoMP3` are now installed and packaged.
+- Without the new options, `.wav` and `.vsnd` output is unchanged.
+- Tests: MP3, fade and peak checks; the MP3 ones are skipped where FFmpeg has no MP3 encoder.
 
 ## 20261219-dev: eight soft waves in V32SYNTH
 

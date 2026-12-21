@@ -1,5 +1,6 @@
 /* MEDIAtoVIRCON: the command line. */
 #include <errno.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include "MEDIAtoVIRCON.h"
@@ -34,15 +35,20 @@ static void usage(void)
          "  -r <rate>            Output sample rate, 1000-100000 Hz (default 44100,\n"
          "                       Vircon32's own); 0 keeps the input's rate\n"
          "Music (MIDI files, V32SYNTH .tone files):\n"
-         "  -t, --to <type>      What to make: tone (MIDI only), vsnd or wav; default: the\n"
+         "  -t, --to <type>      What to make: tone (MIDI only), vsnd, wav or mp3; default: the\n"
          "                       extension of -o, else tone from MIDI and vsnd from .tone\n"
          "  --grid <n>           MIDI notes snap to 1/n notes: 1, 2, 4, 8, 16 (default), 32, 64\n"
          "  --voices <n>         Most MIDI notes at once, 1-8 (default 8); more are dropped\n"
          "  --song <name>        Song or sfx to play into a sound (default: the first song)\n"
          "  --loops <n>          Passes of a looping song in a sound, 1-100 (default 1)\n"
+         "  --fade <s>           Then fade a looping song out over <s> seconds of the loop,\n"
+         "                       0-60 (default: 8 for mp3, else 0)\n"
+         "  --peak <dB>|off      Bring the loudest sample to <dB> dBFS, -60 to 0\n"
+         "                       (default: -1 for mp3, else off)\n"
+         "  --title <text>       Title tag of an mp3 (default: the song's name)\n"
          "Run under the name <FMT>toVTEX or <FMT>toVSND (PNGtoVTEX, WAVtoVSND, ...) the\n"
-         "input is read as <FMT> unless -f says otherwise; MIDtoTONE, MIDtoVSND, TONEtoVSND\n"
-         "and TONEtoWAV also choose what to make.");
+         "input is read as <FMT> unless -f says otherwise; MIDtoTONE, MIDtoVSND, TONEtoVSND,\n"
+         "TONEtoWAV and TONEtoMP3 also choose what to make.");
 }
 
 static void version(void)
@@ -70,6 +76,14 @@ static int number(const char *s, long lo, long hi, long *v)
     errno = 0;
     *v = strtol(s, &end, 10);
     return !errno && end != s && !*end && *v >= lo && *v <= hi;
+}
+
+static int decimal(const char *s, double lo, double hi, double *v)
+{
+    char *end;
+    errno = 0;
+    *v = strtod(s, &end);
+    return !errno && end != s && !*end && isfinite(*v) && *v >= lo && *v <= hi;
 }
 
 /* pick the format of one input: as forced, else by content, else by extension */
@@ -122,7 +136,7 @@ static char *output_name(const char *in, const char *ext)
 
 static int run(int argc, char **argv)
 {
-    options o = { .rate = V32_NATIVE_RATE, .grid = 16, .voices = V32S_MAX_CH, .loops = 1 };
+    options o = { .rate = V32_NATIVE_RATE, .grid = 16, .voices = V32S_MAX_CH, .loops = 1, .fade = -1 };
     music_target to = TO_DEFAULT;
     const media_format *forced = format_by_program(argv[0], &to);
     const char *output = NULL;
@@ -178,7 +192,8 @@ static int run(int argc, char **argv)
             if (!strcmp(v, "tone")) to = TO_TONE;
             else if (!strcmp(v, "vsnd")) to = TO_VSND;
             else if (!strcmp(v, "wav")) to = TO_WAV;
-            else { diag("unknown output type '%s' (tone, vsnd or wav)", v); goto fail; }
+            else if (!strcmp(v, "mp3")) to = TO_MP3;
+            else { diag("unknown output type '%s' (tone, vsnd, wav or mp3)", v); goto fail; }
             music_opt = 1;
         } else if (!strcmp(a, "--grid")) {
             v = NEXT();
@@ -194,6 +209,19 @@ static int run(int argc, char **argv)
             v = NEXT();
             if (!number(v, 1, 100, &num)) { diag("bad loop count '%s' (1-100)", v); goto fail; }
             o.loops = (int)num;
+            music_opt = 1;
+        } else if (!strcmp(a, "--fade")) {
+            v = NEXT();
+            if (!decimal(v, 0, 60, &o.fade)) { diag("bad fade '%s' (0-60 seconds)", v); goto fail; }
+            music_opt = 1;
+        } else if (!strcmp(a, "--peak")) {
+            v = NEXT();
+            if (!strcmp(v, "off")) o.peak_set = PEAK_OFF;
+            else if (decimal(v, -60, 0, &o.peak)) o.peak_set = PEAK_AT;
+            else { diag("bad peak '%s' (-60 to 0 dB, or off)", v); goto fail; }
+            music_opt = 1;
+        } else if (!strcmp(a, "--title")) {
+            o.title = NEXT();
             music_opt = 1;
         } else if (!strcmp(a, "--song")) {
             o.song = NEXT();

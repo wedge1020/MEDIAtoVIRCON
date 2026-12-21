@@ -2,9 +2,9 @@
 
 [English](README.md) | [Español](README.es.md) | [Français](README.fr.md)
 
-Convertisseur multimédia tout-en-un pour la console virtuelle [Vircon32](https://www.vircon32.com) : les images deviennent des textures (`.vtex`), les sons des sons (`.vsnd`) et les fichiers MIDI des fichiers de tons V32SYNTH (`.tone`), qu'il sait aussi jouer en sons. Un compagnon communautaire de `png2vircon` et `wav2vircon`.
+Convertisseur multimédia tout-en-un pour la console virtuelle [Vircon32](https://www.vircon32.com) : les images deviennent des textures (`.vtex`), les sons des sons (`.vsnd`) et les fichiers MIDI des fichiers de tons V32SYNTH (`.tone`), qu'il sait aussi jouer en sons (`.vsnd`, `.wav`, `.mp3`). Un compagnon communautaire de `png2vircon` et `wav2vircon`.
 
-`MEDIAtoVIRCON --version` affiche `20261219-dev`. La version est définie une seule fois, sous le nom `VERSION` dans `inc/MEDIAtoVIRCON.h` ; `make version VERSION=...` l'inscrit dans les pages de manuel, les README et `CHANGES.md`.
+`MEDIAtoVIRCON --version` affiche `20261221-dev`. La version est définie une seule fois, sous le nom `VERSION` dans `inc/MEDIAtoVIRCON.h` ; `make version VERSION=...` l'inscrit dans les pages de manuel, les README et `CHANGES.md`.
 
 ## Prérequis
 
@@ -18,7 +18,7 @@ Convertisseur multimédia tout-en-un pour la console virtuelle [Vircon32](https:
 | OpenBSD | `pkg_add gmake ffmpeg` |
 | Haiku | `pkgman install ffmpeg6_devel pkgconfig` |
 
-Un compilateur C, pkg-config, FFmpeg 5.1 ou plus récent. Les conversions de musique n'utilisent pas FFmpeg.
+Un compilateur C, pkg-config, FFmpeg 5.1 ou plus récent. Les conversions de musique n'utilisent pas FFmpeg, sauf pour écrire du MP3, ce qui demande un FFmpeg avec un encodeur MP3 (en général libmp3lame).
 
 ## Compilation
 
@@ -49,6 +49,7 @@ MEDIAtoVIRCON --identify *
 JPEGtoVTEX photo.jpg                    # format tiré du nom du programme
 MEDIAtoVIRCON theme.mid                 # theme.tone (V32SYNTH)
 MEDIAtoVIRCON -o theme.vsnd theme.tone  # le fichier de tons joué en son
+TONEtoMP3 --song theme song.tone       # song.mp3, à écouter hors du jeu
 ```
 
 | Option | Signification |
@@ -62,11 +63,14 @@ MEDIAtoVIRCON -o theme.vsnd theme.tone  # le fichier de tons joué en son
 | `--frame <n>` | image d'un fichier qui en contient plusieurs, à partir de 0 |
 | `--bios` | appliquer la limite du son de BIOS (1048576 échantillons) |
 | `-r <rate>` | fréquence de sortie (44100 par défaut ; 0 garde celle d'entrée) |
-| `-t, --to tone\|vsnd\|wav` | ce que devient une entrée musicale (par défaut : l'extension de `-o`, sinon `.tone` depuis MIDI et `.vsnd` depuis `.tone`) |
+| `-t, --to tone\|vsnd\|wav\|mp3` | ce que devient une entrée musicale (par défaut : l'extension de `-o`, sinon `.tone` depuis MIDI et `.vsnd` depuis `.tone`) |
 | `--grid <n>` | les notes MIDI sont calées sur des 1/n : 1, 2, 4, 8, 16 (par défaut), 32 ou 64 |
 | `--voices <n>` | nombre maximal de notes MIDI simultanées, de 1 à 8 (8 par défaut) ; les autres sont ignorées |
 | `--song <name>` | morceau ou effet d'un `.tone` à jouer en son (par défaut : le premier morceau) |
 | `--loops <n>` | passages d'un morceau en boucle dans un son, de 1 à 100 (1 par défaut) |
+| `--fade <secondes>` | fondu d'un morceau en boucle sur cette durée supplémentaire de sa boucle, de 0 à 60 (par défaut : 8 en MP3, sinon 0) |
+| `--peak <dB>\|off` | amène l'échantillon le plus fort à ce niveau, de -60 à 0 dBFS (par défaut : -1 en MP3, sinon `off`) |
+| `--title <texte>` | titre d'un MP3 (par défaut : le nom du morceau) |
 | `-v, -h, --version` | mode détaillé, aide, versions |
 
 ## Formats d'entrée
@@ -82,13 +86,14 @@ V32SYNTH est le synthétiseur de tons commun à v32lua, v32cc, v32c++, V32BASIC 
 
 - **De MIDI à `.tone`** (`MEDIAtoVIRCON song.mid`) : chaque note devient une note V32SYNTH, calée sur `--grid` (doubles croches sauf indication contraire), avec au plus `--voices` notes à la fois. Les instruments General MIDI sont répartis entre neuf instruments de départ (lead, keys, strings, pad, bass et quatre percussions) en tête du fichier : réglez leurs ondes, enveloppes et volumes à votre goût. Le morceau s'appelle `main` et boucle ; le premier tempo du fichier est gardé.
 - **De `.tone` à un son** (`MEDIAtoVIRCON song.tone`, `-o song.wav`) : le morceau ou l'effet est joué par le même modèle de voix que le lecteur du jeu, donc le `.vsnd` ou le `.wav` sonne comme dans le jeu. Utile pour écouter un fichier de tons, ou pour enregistrer une piste pour un jeu qui joue des sons au lieu d'utiliser le lecteur. `--song` choisit le morceau ou l'effet (sinon le premier morceau). Un morceau en boucle donne un passage, ou `--loops` passages, et finit là où il commence, pour que le son boucle sans coupure ; le reste garde sa queue de relâchement. Un avertissement signale un mélange assez fort pour saturer.
+- **De `.tone` à un MP3** (`TONEtoMP3 song.tone`, `-o song.mp3` ou `--to mp3`) : le même morceau, préparé pour l'écoute. Un morceau en boucle joue ses passages puis s'éteint en fondu sur 8 secondes de plus de la boucle, l'échantillon le plus fort est amené à -1 dBFS et le titre est le nom du morceau. `--fade`, `--peak` et `--title` changent cela ; `--fade` et `--peak` valent aussi pour `.wav` et `.vsnd`.
 - **De MIDI directement à un son** (`--to vsnd` ou `-o song.vsnd`) : les deux étapes d'un coup.
 
-Les résultats sont identiques, octet pour octet, à ceux de `v32tone midi`, `v32tone render` et `v32tone bake` de v32lua.
+Sans `--fade` ni `--peak`, les `.tone`, `.wav` et `.vsnd` sont identiques, octet pour octet, à ceux de `v32tone midi`, `v32tone render` et `v32tone bake` de v32lua.
 
 ## Alias par format
 
-Installés comme liens symboliques (copies sous Windows) : `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND`, `FLACtoVSND`, `M4AtoVSND`, `MIDtoTONE`, `MIDtoVSND` et `TONEtoVSND`. Tout nom `<FMT>toVTEX` (image) ou `<FMT>toVSND` (son), quelle que soit la casse, fixe le format d'entrée ; `-f` l'emporte. Pour la musique, `MIDtoTONE`, `<FMT>toVSND` et `<FMT>toWAV` (`MID`, `MIDI` ou `TONE`) disent aussi quoi produire ; `--to` l'emporte. Aucun ne reprend le nom d'un outil officiel.
+Installés comme liens symboliques (copies sous Windows) : `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND`, `FLACtoVSND`, `M4AtoVSND`, `MIDtoTONE`, `MIDtoVSND`, `TONEtoVSND`, `TONEtoWAV` et `TONEtoMP3`. Tout nom `<FMT>toVTEX` (image) ou `<FMT>toVSND` (son), quelle que soit la casse, fixe le format d'entrée ; `-f` l'emporte. Pour la musique, `MIDtoTONE`, `<FMT>toVSND`, `<FMT>toWAV` et `<FMT>toMP3` (`MID`, `MIDI` ou `TONE`) disent aussi quoi produire ; `--to` l'emporte. Aucun ne reprend le nom d'un outil officiel.
 
 ## Par rapport aux convertisseurs officiels
 

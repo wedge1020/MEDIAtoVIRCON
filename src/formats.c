@@ -80,15 +80,15 @@ const media_format *format_by_extension(const char *path)
  * format: "WAVtoVTEX", "TONEtoTONE", "MEDIAtoVIRCON" and the rest -> NULL (autodetect). */
 const media_format *format_by_program(const char *argv0, music_target *to)
 {
-    static const char *const suffix[] = { "toVTEX", "toVSND", "toVSND", "toTONE", "toWAV" };
-    static const media_kind kind[] = { KIND_IMAGE, KIND_SOUND, KIND_MUSIC, KIND_MUSIC, KIND_MUSIC };
-    static const music_target target[] = { TO_DEFAULT, TO_DEFAULT, TO_VSND, TO_TONE, TO_WAV };
+    static const char *const suffix[] = { "toVTEX", "toVSND", "toVSND", "toTONE", "toWAV", "toMP3" };
+    static const media_kind kind[] = { KIND_IMAGE, KIND_SOUND, KIND_MUSIC, KIND_MUSIC, KIND_MUSIC, KIND_MUSIC };
+    static const music_target target[] = { TO_DEFAULT, TO_DEFAULT, TO_VSND, TO_TONE, TO_WAV, TO_MP3 };
     char base[64];
     size_t len;
     snprintf(base, sizeof base, "%s", base_name(argv0));
     len = strlen(base);
     if (len > 4 && ieq(base + len - 4, ".exe", 4)) base[len -= 4] = '\0';
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
         size_t s = strlen(suffix[i]);
         if (len > s && ieq(base + len - s, suffix[i], s)) {
             char name[64];
