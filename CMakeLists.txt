@@ -64,7 +64,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(AV REQUIRED libavformat>=59.27 libavcodec>=59.37 libswscale>=6.7 libswresample>=4.7 libavutil>=57.28)
 
 add_executable(MEDIAtoVIRCON
-    src/main.c src/formats.c src/util.c src/image.c src/sound.c src/tone.c src/mp3.c src/v32synth.c)
+    src/main.c src/formats.c src/util.c src/image.c src/sound.c src/tone.c src/mp3.c src/v32synth.c src/map.c src/tmx.c)
 set_target_properties(MEDIAtoVIRCON PROPERTIES
     C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
 target_include_directories(MEDIAtoVIRCON PRIVATE
@@ -85,7 +85,7 @@ message(STATUS "FFmpeg: libavformat ${AV_libavformat_VERSION}, libswscale ${AV_l
 message(STATUS "Install prefix: ${CMAKE_INSTALL_PREFIX} (program in ${M2V_BINDIR})")
 
 install(TARGETS MEDIAtoVIRCON RUNTIME DESTINATION "${M2V_BINDIR}")
-set(M2V_ALIASES "PNGtoVTEX;JPGtoVTEX;JPEGtoVTEX;GIFtoVTEX;BMPtoVTEX;TGAtoVTEX;WAVtoVSND;MP3toVSND;OGGtoVSND;FLACtoVSND;M4AtoVSND;MIDtoTONE;MIDtoVSND;TONEtoVSND;TONEtoWAV;TONEtoMP3"
+set(M2V_ALIASES "PNGtoVTEX;JPGtoVTEX;JPEGtoVTEX;GIFtoVTEX;BMPtoVTEX;TGAtoVTEX;WAVtoVSND;MP3toVSND;OGGtoVSND;FLACtoVSND;M4AtoVSND;MIDtoTONE;MIDtoVSND;TONEtoVSND;TONEtoWAV;TONEtoMP3;TMXtoVMAP"
     CACHE STRING "Format-named aliases (<FMT>toVTEX, <FMT>toVSND)")
 foreach(alias IN LISTS M2V_ALIASES)
     if(WIN32)

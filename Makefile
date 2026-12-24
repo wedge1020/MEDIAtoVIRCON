@@ -1,4 +1,4 @@
-# MEDIAtoVIRCON: all-in-one media converter for Vircon32 (images -> VTEX, sounds -> VSND, music -> TONE/VSND/WAV/MP3)
+# MEDIAtoVIRCON: all-in-one media converter for Vircon32 (images -> VTEX, sounds -> VSND, music -> TONE/VSND/WAV/MP3, maps -> VMAP)
 #
 #   make            build bin/MEDIAtoVIRCON
 #   make debug      build with -g and no optimization
@@ -30,11 +30,12 @@ SRC         = src
 INC         = inc
 BUILD       = build
 PKGS        = libavformat libavcodec libswscale libswresample libavutil
-OBJ         = $(addprefix $(BUILD)/,main.o formats.o util.o image.o sound.o tone.o mp3.o v32synth.o)
+OBJ         = $(addprefix $(BUILD)/,main.o formats.o util.o image.o sound.o tone.o mp3.o v32synth.o map.o tmx.o)
 HDRS        = $(wildcard $(INC)/*.h)
 ALIASES    ?= PNGtoVTEX JPGtoVTEX JPEGtoVTEX GIFtoVTEX BMPtoVTEX TGAtoVTEX \
               WAVtoVSND MP3toVSND OGGtoVSND FLACtoVSND M4AtoVSND \
-              MIDtoTONE MIDtoVSND TONEtoVSND TONEtoWAV TONEtoMP3
+              MIDtoTONE MIDtoVSND TONEtoVSND TONEtoWAV TONEtoMP3 \
+              TMXtoVMAP
 
 PKG_CFLAGS  = $(shell $(PKG_CONFIG) --cflags $(PKGS))
 PKG_LIBS    = $(shell $(PKG_CONFIG) --libs $(PKGS)) -lm

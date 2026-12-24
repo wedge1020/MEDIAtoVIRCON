@@ -2,9 +2,9 @@
 
 [English](README.md) | [Español](README.es.md) | [Français](README.fr.md)
 
-Conversor multimedia todo en uno para la consola virtual [Vircon32](https://www.vircon32.com): las imágenes pasan a texturas (`.vtex`), los sonidos a sonidos (`.vsnd`) y los archivos MIDI a archivos de tonos V32SYNTH (`.tone`), que también puede tocar en sonidos (`.vsnd`, `.wav`, `.mp3`). Un complemento comunitario de `png2vircon` y `wav2vircon`.
+Conversor multimedia todo en uno para la consola virtual [Vircon32](https://www.vircon32.com): las imágenes pasan a texturas (`.vtex`), los sonidos a sonidos (`.vsnd`) y los archivos MIDI a archivos de tonos V32SYNTH (`.tone`), que también puede tocar en sonidos (`.vsnd`, `.wav`, `.mp3`); los mapas de Tiled (`.tmx`) pasan a archivos de mapa de tiles (`.vmap`). Un complemento comunitario de `png2vircon`, `wav2vircon` y `tiled2vircon`.
 
-`MEDIAtoVIRCON --version` imprime `20261221-dev`. La versión se define una sola vez, como `VERSION` en `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` la graba en las páginas de manual, los README y `CHANGES.md`.
+`MEDIAtoVIRCON --version` imprime `20261224-dev`. La versión se define una sola vez, como `VERSION` en `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` la graba en las páginas de manual, los README y `CHANGES.md`.
 
 ## Requisitos
 
@@ -50,11 +50,14 @@ JPEGtoVTEX photo.jpg                    # formato tomado del nombre del programa
 MEDIAtoVIRCON theme.mid                 # theme.tone (V32SYNTH)
 MEDIAtoVIRCON -o theme.vsnd theme.tone  # el archivo de tonos tocado en un sonido
 TONEtoMP3 --song theme song.tone       # song.mp3, para escuchar fuera del juego
+MEDIAtoVIRCON -o maps level.tmx        # maps/LAYER.vmap por cada capa de tiles
+MEDIAtoVIRCON level.tmx                # lo mismo, junto a level.tmx
+TMXtoVMAP --layer Walls -o walls.vmap level.tmx  # una sola capa
 ```
 
 | Opción | Significado |
 |---|---|
-| `-o <file>` | archivo de salida (una sola entrada) |
+| `-o <file>` | archivo de salida (una sola entrada); para mapas, una carpeta o un archivo `.vmap` |
 | `-f, --format <fmt>; --png, --wav, ...` | formato de entrada en vez de autodetección (`-f auto` detecta) |
 | `--list-formats, --identify` | listar formatos; solo informar de cada entrada |
 | `-s <W>x<H>` | redimensionar una imagen |
@@ -71,6 +74,7 @@ TONEtoMP3 --song theme song.tone       # song.mp3, para escuchar fuera del juego
 | `--fade <segundos>` | desvanece una canción en bucle durante este tiempo más de su bucle, de 0 a 60 (por defecto: 8 para MP3, si no 0) |
 | `--peak <dB>\|off` | lleva la muestra más alta a este nivel, de -60 a 0 dBFS (por defecto: -1 para MP3, si no `off`) |
 | `--title <texto>` | etiqueta de título de un MP3 (por defecto: el nombre de la canción) |
+| `--layer <name>` | la única capa de un mapa que se convierte |
 | `-v, -h, --version` | detallado, ayuda, versiones |
 
 ## Formatos de entrada
@@ -78,6 +82,7 @@ TONEtoMP3 --song theme song.tone       # song.mp3, para escuchar fuera del juego
 Imágenes: PNG, JPEG, GIF, BMP, TIFF, WebP, TGA, Netpbm, PCX, ICO, XPM.
 Sonidos: WAV, MP3, Ogg (Vorbis/Opus/FLAC), FLAC, AIFF, AU, M4A/MP4, AAC, WMA, VOC.
 Música: archivos MIDI estándar (`.mid`, `.midi`), archivos de tonos V32SYNTH (`.tone`).
+Mapas: mapas de Tiled (`.tmx`).
 Lo que se puede decodificar depende de cómo esté compilado FFmpeg (salvo la música). Se detecta primero por contenido y luego por extensión; un `.tone` se reconoce por su extensión.
 
 ## Música: MIDI y V32SYNTH
@@ -91,9 +96,13 @@ V32SYNTH es el sintetizador de tonos que comparten v32lua, v32cc, v32c++, V32BAS
 
 Sin `--fade` ni `--peak`, los `.tone`, `.wav` y `.vsnd` son idénticos, byte a byte, a los de `v32tone midi`, `v32tone render` y `v32tone bake` de v32lua.
 
+## Mapas de tiles
+
+Un mapa dibujado en Tiled pasa a ser un archivo `.vmap` por cada capa de tiles, con el nombre de la capa: palabras de 32 bits little-endian sin cabecera, fila por fila, cada una el id del tile menos el primer id del mapa (un hueco vacío y el tile 0 valen 0). Son los archivos que escribe `tiled2vircon`, y `MEDIAtoVIRCON map.tmx -o carpeta` admite los mismos argumentos; la carpeta debe existir. Sin `-o` los archivos quedan junto al mapa. `-o nombre.vmap` escribe una sola capa: la única, o la que nombra `--layer`. Varios mapas pueden compartir la carpeta de salida; que dos escriban el mismo archivo es un error. Los datos de la capa pueden ser CSV, Base64 (sin comprimir, zlib o gzip) o XML, y también se leen las capas dentro de grupos. Los mapas infinitos y zstd se rechazan; los tiles volteados o girados pierden esas marcas, con un aviso. FFmpeg no interviene.
+
 ## Alias por formato
 
-Se instalan como enlaces simbólicos (copias en Windows): `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND`, `FLACtoVSND`, `M4AtoVSND`, `MIDtoTONE`, `MIDtoVSND`, `TONEtoVSND`, `TONEtoWAV` y `TONEtoMP3`. Cualquier nombre `<FMT>toVTEX` (imagen) o `<FMT>toVSND` (sonido), en mayúsculas o minúsculas, fija el formato de entrada; `-f` lo anula. Para la música, `MIDtoTONE`, `<FMT>toVSND`, `<FMT>toWAV` y `<FMT>toMP3` (`MID`, `MIDI` o `TONE`) indican además qué se crea; `--to` lo anula. Ninguno coincide con los nombres de las herramientas oficiales.
+Se instalan como enlaces simbólicos (copias en Windows): `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX`, `GIFtoVTEX`, `BMPtoVTEX`, `TGAtoVTEX`, `WAVtoVSND`, `MP3toVSND`, `OGGtoVSND`, `FLACtoVSND`, `M4AtoVSND`, `MIDtoTONE`, `MIDtoVSND`, `TONEtoVSND`, `TONEtoWAV`, `TONEtoMP3` y `TMXtoVMAP`. Cualquier nombre `<FMT>toVTEX` (imagen) o `<FMT>toVSND` (sonido), en mayúsculas o minúsculas, fija el formato de entrada; `-f` lo anula. Para la música, `MIDtoTONE`, `<FMT>toVSND`, `<FMT>toWAV` y `<FMT>toMP3` (`MID`, `MIDI` o `TONE`) indican además qué se crea; `--to` lo anula. Ninguno coincide con los nombres de las herramientas oficiales.
 
 ## Comparación con los conversores oficiales
 

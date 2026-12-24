@@ -57,6 +57,19 @@ int same_file(const char *a, const char *b)
     return 0;
 }
 
+int is_folder(const char *path)
+{
+#ifdef _WIN32
+    wchar_t wpath[32768];
+    if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, wpath, 32768)) return 0;
+    DWORD a = GetFileAttributesW(wpath);
+    return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY);
+#else
+    struct stat s;
+    return !stat(path, &s) && S_ISDIR(s.st_mode);
+#endif
+}
+
 static int put32(FILE *f, uint32_t v)      /* the formats are little-endian */
 {
     unsigned char b[4] = { v & 255, (v >> 8) & 255, (v >> 16) & 255, v >> 24 };

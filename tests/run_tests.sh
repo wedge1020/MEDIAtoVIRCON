@@ -2,7 +2,7 @@
 # usage: run_tests.sh PATH/TO/MEDIAtoVIRCON
 # Inputs are written here byte by byte, so the core tests need nothing else; the
 # format tests run only where the ffmpeg program is installed.  The music tests
-# (MIDI and .tone) need neither.
+# (MIDI and .tone) and the map tests (.tmx) need neither.
 [ $# -eq 1 ] || { echo "usage: run_tests.sh MEDIAtoVIRCON" >&2; exit 2; }
 M=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 T=$(mktemp -d "${TMPDIR:-/tmp}/m2v.XXXXXX") || exit 2
@@ -180,6 +180,54 @@ if ln -s "$M" PPMtoVTEX 2>/dev/null; then
     cp s.tone byname.tone   # not s.tone: the FFmpeg tests below write s.wav
     check by-name-wav ./TONEtoWAV byname.tone
     [ -e byname.wav ] && ok || bad by-name-wav-made
+fi
+
+# maps: a 2x2 Tiled map, a CSV layer and a Base64 zlib one, with firstgid 1 (no FFmpeg involved)
+cat >lv.tmx <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<map width="2" height="2" tilewidth="16" tileheight="16" infinite="0">
+ <tileset firstgid="1" source="t.tsx"/>
+ <layer name="Ground" width="2" height="2"><data encoding="csv">
+1,2,
+0,300
+</data></layer>
+ <layer name="Walls" width="2" height="2"><data encoding="base64" compression="zlib">eJwFwYENAAAAAaCM/29WUAzBAQBYAAk=</data></layer>
+</map>
+XML
+GROUND=0000000001000000000000002b010000
+WALLS=00000000020000000300000000000000
+mkdir maps one
+check map-folder "$M" lv.tmx -o maps
+is map-csv maps/Ground.vmap $GROUND
+is map-zlib maps/Walls.vmap $WALLS
+check map-beside "$M" lv.tmx
+same Walls.vmap maps/Walls.vmap && ok || bad map-beside-same
+check map-layer-file "$M" --layer Walls -o w.vmap lv.tmx
+is map-layer-file-bytes w.vmap $WALLS
+check map-layer-folder "$M" --layer Walls lv.tmx -o one
+[ -e one/Walls.vmap ] && [ ! -e one/Ground.vmap ] && ok || bad map-layer-only
+check map-forced "$M" -f tmx -o maps lv.tmx
+check identify-map "$M" --identify lv.tmx
+grep -q 'lv.tmx: tmx map' log && ok || bad identify-map-text
+deny map-which-layer "$M" -o x.vmap lv.tmx
+grep -q '"Ground", "Walls"' log && ok || bad map-which-layer-text
+deny map-no-layer "$M" --layer Water lv.tmx -o maps
+grep -q 'has no layer "Water"; it has "Ground", "Walls"' log && ok || bad map-no-layer-text
+deny map-missing "$M" nothing.tmx -o maps
+deny map-no-folder "$M" lv.tmx -o nowhere
+printf '<map width="2" height="2"><layer name="a"><data encoding="csv">1,2</data></layer></map>\n' >short.tmx
+deny map-damaged "$M" short.tmx -o maps
+[ ! -e maps/a.vmap ] && ok || bad map-damaged-leftover
+cp lv.tmx lv2.tmx
+deny map-same-names "$M" lv.tmx lv2.tmx -o maps
+printf '<map width="1" height="1"><layer name="other"><data encoding="csv">2147483650</data></layer></map>\n' >fl.tmx
+mkdir two
+check map-several "$M" lv.tmx fl.tmx -o two
+[ -e two/Ground.vmap ] && [ -e two/other.vmap ] && ok || bad map-several-made
+grep -q 'flip marks dropped; 1 tile' log && ok || bad map-flip-warning
+is map-flip two/other.vmap 01000000
+if ln -s "$M" TMXtoVMAP 2>/dev/null; then
+    check by-name-map ./TMXtoVMAP lv.tmx -o maps
 fi
 
 if command -v ffmpeg >/dev/null 2>&1; then

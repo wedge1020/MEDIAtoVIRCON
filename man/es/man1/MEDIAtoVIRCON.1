@@ -1,6 +1,6 @@
-.TH MEDIAtoVIRCON 1 "2026-12-21" "MEDIAtoVIRCON 20261221-dev" "Vircon32"
+.TH MEDIAtoVIRCON 1 "2026-12-24" "MEDIAtoVIRCON 20261224-dev" "Vircon32"
 .SH NAME
-MEDIAtoVIRCON \- convierte im\['a]genes, sonidos y m\['u]sica para la consola virtual Vircon32
+MEDIAtoVIRCON \- convierte im\['a]genes, sonidos, m\['u]sica y mapas de tiles para la consola virtual Vircon32
 .SH SYNOPSIS
 .B MEDIAtoVIRCON
 [\fIoptions\fR] \fIfile\fR...
@@ -8,6 +8,8 @@ MEDIAtoVIRCON \- convierte im\['a]genes, sonidos y m\['u]sica para la consola vi
 Convierte im\['a]genes en texturas Vircon32 (VTEX, RGBA de 8 bits, m\['a]ximo 1024x1024) y sonidos en sonidos Vircon32 (VSND, est\['e]reo de 16 bits, 44100 Hz por defecto). El formato se detecta por el contenido o la extensi\['o]n. Las im\['a]genes y los sonidos se leen con FFmpeg. Un sonido tiene como m\['a]ximo 268435456 muestras.
 .PP
 M\['u]sica: un archivo MIDI est\['a]ndar pasa a ser un archivo de tonos V32SYNTH (\fB.tone\fR), los instrumentos y canciones que el reproductor V32SYNTH de v32lua, v32cc, v32c++, V32BASIC y v32as hace sonar en el juego. Un \fB.tone\fR, o un MIDI, tambi\['e]n puede tocarse con el mismo modelo de voces en un sonido (\fB.vsnd\fR, \fB.wav\fR o \fB.mp3\fR), para probarlo, grabar una pista o escucharlo fuera del juego. FFmpeg no interviene salvo para codificar MP3, para lo cual necesita un codificador MP3.
+.PP
+Mapas de tiles: un mapa de Tiled (\fB.tmx\fR) pasa a ser un archivo \fB.vmap\fR por cada capa de tiles, con el nombre de la capa: palabras de 32 bits little\-endian sin cabecera, los archivos que escribe \fBtiled2vircon\fR. Quedan junto al mapa o, con \fB\-o\fR, en una carpeta, que debe existir; \fB\-o\fR \fInombre\fB.vmap\fR escribe una sola capa. Los mapas infinitos se rechazan; las marcas de volteo se descartan con un aviso.
 .SH OPTIONS
 .TP
 .BR \-h ", " \-\-help
@@ -72,8 +74,12 @@ Lleva la muestra m\['a]s alta de la m\['u]sica a este nivel, de \-60 a 0 dBFS. P
 .TP
 .BI \-\-title " texto"
 Etiqueta de t\['i]tulo de un MP3 (por defecto: el nombre de la canci\['o]n).
+.TP
+.BI \-\-layer " nombre"
+La \['u]nica capa de un mapa que se convierte.
 .SH NOMBRES DE FORMATO
 Ejecutado con el nombre \fIFORMATO\fBtoVTEX\fR (im\['a]genes) o \fIFORMATO\fBtoVSND\fR (sonidos), por ejemplo \fBJPEGtoVTEX\fR, la entrada se lee en ese formato salvo que \fB\-f\fR indique otro. \fBMIDtoTONE\fR, \fBMIDtoVSND\fR, \fBTONEtoVSND\fR, \fBTONEtoWAV\fR y \fBTONEtoMP3\fR indican adem\['a]s en qu\['e] se convierte una entrada de m\['u]sica, salvo que \fB\-\-to\fR indique otra cosa.
+\fBTMXtoVMAP\fR lee un mapa de Tiled.
 .SH ESTADO DE SALIDA
 0 si se convirtieron todas las entradas; 1 en caso contrario.
 .SH SEE ALSO

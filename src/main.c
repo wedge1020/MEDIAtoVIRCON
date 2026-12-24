@@ -15,11 +15,12 @@ static void usage(void)
     puts("USAGE: " PROGNAME " [options] file...\n"
          "Converts images to Vircon32 textures (.vtex), sounds to Vircon32 sounds (.vsnd),\n"
          "and MIDI files to V32SYNTH tone files (.tone), which it can also play into sounds.\n"
+         "Tiled maps (.tmx) become tile map files (.vmap), one for each tile layer.\n"
          "Options:\n"
          "  -h, --help           Displays this information\n"
          "  --version            Displays program and library versions\n"
          "  -o <file>            Output file (one input only); default: the input's name\n"
-         "                       with the extension .vtex, .vsnd or .tone\n"
+         "                       with the extension .vtex, .vsnd or .tone (maps: see below)\n"
          "  -f, --format <fmt>   Read the input as <fmt> instead of detecting it\n"
          "                       (\"auto\" detects); --png, --jpeg, --wav ... do the same\n"
          "  --list-formats       Lists the input formats\n"
@@ -46,9 +47,12 @@ static void usage(void)
          "  --peak <dB>|off      Bring the loudest sample to <dB> dBFS, -60 to 0\n"
          "                       (default: -1 for mp3, else off)\n"
          "  --title <text>       Title tag of an mp3 (default: the song's name)\n"
+         "Maps (.tmx): LAYER.vmap for every tile layer, beside the map; -o <folder> puts them\n"
+         "in that folder (as tiled2vircon does), -o <file>.vmap writes one layer.\n"
+         "  --layer <name>       Only this layer\n"
          "Run under the name <FMT>toVTEX or <FMT>toVSND (PNGtoVTEX, WAVtoVSND, ...) the\n"
          "input is read as <FMT> unless -f says otherwise; MIDtoTONE, MIDtoVSND, TONEtoVSND,\n"
-         "TONEtoWAV and TONEtoMP3 also choose what to make.");
+         "TONEtoWAV and TONEtoMP3 also choose what to make; TMXtoVMAP reads maps.");
 }
 
 static void version(void)
@@ -60,7 +64,7 @@ static void version(void)
 
 static const char *kind_name(media_kind k)
 {
-    return k == KIND_IMAGE ? "image" : k == KIND_SOUND ? "sound" : "music";
+    return k == KIND_IMAGE ? "image" : k == KIND_SOUND ? "sound" : k == KIND_MUSIC ? "music" : "map";
 }
 
 static void list_formats(void)
@@ -223,6 +227,8 @@ static int run(int argc, char **argv)
         } else if (!strcmp(a, "--title")) {
             o.title = NEXT();
             music_opt = 1;
+        } else if (!strcmp(a, "--layer")) {
+            o.layer = NEXT();
         } else if (!strcmp(a, "--song")) {
             o.song = NEXT();
             if (!v32s_valid_name(o.song)) { diag("bad song name '%s' (letters, digits and _)", o.song); goto fail; }
@@ -231,7 +237,15 @@ static int run(int argc, char **argv)
         else { diag("unrecognized command line option '%s'", a); goto fail; }
     }
     if (!ninputs) { diag("no input file"); goto fail; }
-    if (output && ninputs > 1) { diag("-o can only be used with a single input file"); goto fail; }
+    if (output && ninputs > 1) {
+        /* several maps may share an output folder; nothing else shares -o */
+        int maps = is_folder(output);
+        for (int i = 0; maps && i < ninputs; i++) {
+            const media_format *f = forced ? forced : format_by_extension(inputs[i]);
+            maps = f && f->kind == KIND_MAP;
+        }
+        if (!maps) { diag("-o can only be used with a single input file"); goto fail; }
+    }
 
     int status = 0;
     for (int i = 0; i < ninputs; i++) {
@@ -246,6 +260,9 @@ static int run(int argc, char **argv)
         if (f->kind != KIND_MUSIC && music_opt) warning("\"%s\" is not music: music options ignored", inputs[i]);
         if (f->kind == KIND_MUSIC && sound_opt) warning("\"%s\" is music: it plays at %d Hz, -r ignored",
                                                        inputs[i], V32_NATIVE_RATE);
+        if (f->kind == KIND_MAP && sound_opt) warning("\"%s\" is a map: -r ignored", inputs[i]);
+        if (f->kind != KIND_MAP && o.layer) warning("\"%s\" is not a map: --layer ignored", inputs[i]);
+        if (f->kind == KIND_MAP) { status |= convert_map(inputs[i], output, &o); continue; }
         music_target t = to;
         if (f->kind == KIND_MUSIC && t == TO_DEFAULT && output) t = music_target_of(output);
         if (f->kind == KIND_MUSIC && t == TO_DEFAULT) t = strcmp(f->name, "mid") ? TO_VSND : TO_TONE;

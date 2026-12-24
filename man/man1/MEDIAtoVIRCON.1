@@ -1,6 +1,6 @@
-.TH MEDIAtoVIRCON 1 "2026-12-21" "MEDIAtoVIRCON 20261221-dev" "Vircon32 tools"
+.TH MEDIAtoVIRCON 1 "2026-12-24" "MEDIAtoVIRCON 20261224-dev" "Vircon32 tools"
 .SH NAME
-MEDIAtoVIRCON \- convert images, sounds and music for the Vircon32 fantasy console
+MEDIAtoVIRCON \- convert images, sounds, music and tile maps for the Vircon32 fantasy console
 .SH SYNOPSIS
 .B MEDIAtoVIRCON
 [\fIoptions\fR] \fIfile\fR...
@@ -16,6 +16,11 @@ v32as sounds in the game.  A \fB.tone\fR file, or a MIDI file, can also be playe
 through the same voice model into a sound (\fB.vsnd\fR, \fB.wav\fR or \fB.mp3\fR),
 to preview it, to record a track or to listen to it outside the game.  FFmpeg takes
 no part in this except to encode MP3, for which it needs an MP3 encoder.
+.PP
+Tile maps: a Tiled map (\fB.tmx\fR) becomes one \fB.vmap\fR file for each tile layer, named after the
+layer: 32\-bit little\-endian words with no header, the files \fBtiled2vircon\fR writes.  They go
+beside the map, or with \fB\-o\fR into a folder, which must exist; \fB\-o\fR \fIname\fB.vmap\fR writes
+one layer.  Infinite maps are refused; flip marks are dropped with a warning.
 .SH OPTIONS
 .TP
 .BR \-h ", " \-\-help
@@ -86,11 +91,15 @@ for MP3, else \fBoff\fR.
 .TP
 .BI \-\-title " text"
 Title tag of an MP3 (default: the song's name).
+.TP
+.BI \-\-layer " name"
+The only layer of a map to convert.
 .SH FORMAT NAMES
 Run under the name \fIFORMAT\fBtoVTEX\fR (images) or \fIFORMAT\fBtoVSND\fR
 (sounds), for instance \fBJPEGtoVTEX\fR, the input is read as that format unless \fB\-f\fR
 says otherwise.  \fBMIDtoTONE\fR, \fBMIDtoVSND\fR, \fBTONEtoVSND\fR,
 \fBTONEtoWAV\fR and \fBTONEtoMP3\fR also say what a music input becomes, unless \fB\-\-to\fR says otherwise.
+\fBTMXtoVMAP\fR reads a Tiled map.
 .SH EXIT STATUS
 0 if every input was converted, 1 otherwise.
 .SH SEE ALSO

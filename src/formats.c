@@ -31,6 +31,7 @@ const media_format formats[] = {
     { "voc",  "",                  KIND_SOUND, "voc",  "Creative Voice" },
     { "mid",  "midi smf",          KIND_MUSIC, "",     "Standard MIDI File" },
     { "tone", "",                  KIND_MUSIC, "",     "V32SYNTH tone file" },
+    { "tmx",  "",                  KIND_MAP,   "",     "Tiled map" },
 };
 const size_t nformats = sizeof formats / sizeof formats[0];
 
@@ -75,20 +76,20 @@ const media_format *format_by_extension(const char *path)
     return dot && dot[1] ? format_by_name(dot + 1) : NULL;
 }
 
-/* "JPEGtoVTEX", "WAVtoVSND.exe", "MIDtoTONE" ... -> that format (any letter case),
+/* "JPEGtoVTEX", "WAVtoVSND.exe", "MIDtoTONE", "TMXtoVMAP" ... -> that format (any letter case),
  * and for music what it becomes (*to; may be NULL).  The ending must suit the
  * format: "WAVtoVTEX", "TONEtoTONE", "MEDIAtoVIRCON" and the rest -> NULL (autodetect). */
 const media_format *format_by_program(const char *argv0, music_target *to)
 {
-    static const char *const suffix[] = { "toVTEX", "toVSND", "toVSND", "toTONE", "toWAV", "toMP3" };
-    static const media_kind kind[] = { KIND_IMAGE, KIND_SOUND, KIND_MUSIC, KIND_MUSIC, KIND_MUSIC, KIND_MUSIC };
-    static const music_target target[] = { TO_DEFAULT, TO_DEFAULT, TO_VSND, TO_TONE, TO_WAV, TO_MP3 };
+    static const char *const suffix[] = { "toVTEX", "toVSND", "toVSND", "toTONE", "toWAV", "toMP3", "toVMAP" };
+    static const media_kind kind[] = { KIND_IMAGE, KIND_SOUND, KIND_MUSIC, KIND_MUSIC, KIND_MUSIC, KIND_MUSIC, KIND_MAP };
+    static const music_target target[] = { TO_DEFAULT, TO_DEFAULT, TO_VSND, TO_TONE, TO_WAV, TO_MP3, TO_DEFAULT };
     char base[64];
     size_t len;
     snprintf(base, sizeof base, "%s", base_name(argv0));
     len = strlen(base);
     if (len > 4 && ieq(base + len - 4, ".exe", 4)) base[len -= 4] = '\0';
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 7; i++) {
         size_t s = strlen(suffix[i]);
         if (len > s && ieq(base + len - s, suffix[i], s)) {
             char name[64];

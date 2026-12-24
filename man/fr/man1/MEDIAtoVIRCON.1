@@ -1,6 +1,6 @@
-.TH MEDIAtoVIRCON 1 "2026-12-21" "MEDIAtoVIRCON 20261221-dev" "Vircon32"
+.TH MEDIAtoVIRCON 1 "2026-12-24" "MEDIAtoVIRCON 20261224-dev" "Vircon32"
 .SH NAME
-MEDIAtoVIRCON \- convertit images, sons et musique pour la console virtuelle Vircon32
+MEDIAtoVIRCON \- convertit images, sons, musique et cartes de tuiles pour la console virtuelle Vircon32
 .SH SYNOPSIS
 .B MEDIAtoVIRCON
 [\fIoptions\fR] \fIfile\fR...
@@ -8,6 +8,8 @@ MEDIAtoVIRCON \- convertit images, sons et musique pour la console virtuelle Vir
 Convertit les images en textures Vircon32 (VTEX, RGBA 8 bits, 1024x1024 au plus) et les sons en sons Vircon32 (VSND, st\['e]r\['e]o 16 bits, 44100 Hz par d\['e]faut). Le format est d\['e]tect\['e] d'apr\[`e]s le contenu ou l'extension. Les images et les sons sont lus avec FFmpeg. Un son contient au plus 268435456 \['e]chantillons.
 .PP
 Musique : un fichier MIDI standard devient un fichier de tons V32SYNTH (\fB.tone\fR), les instruments et morceaux que le lecteur V32SYNTH de v32lua, v32cc, v32c++, V32BASIC et v32as fait sonner dans le jeu. Un \fB.tone\fR, ou un MIDI, peut aussi \[^e]tre jou\['e] par le m\[^e]me mod\[`e]le de voix en son (\fB.vsnd\fR, \fB.wav\fR ou \fB.mp3\fR), pour l'essayer, enregistrer une piste ou l'\['e]couter hors du jeu. FFmpeg n'intervient que pour encoder le MP3, ce qui demande un encodeur MP3.
+.PP
+Cartes de tuiles : une carte Tiled (\fB.tmx\fR) devient un fichier \fB.vmap\fR par couche de tuiles, au nom de la couche : des mots de 32 bits petit\-boutistes sans en\-t\[^e]te, les fichiers qu'\['e]crit \fBtiled2vircon\fR. Ils sont plac\['e]s \[`a] c\[^o]t\['e] de la carte ou, avec \fB\-o\fR, dans un dossier, qui doit exister ; \fB\-o\fR \fInom\fB.vmap\fR \['e]crit une seule couche. Les cartes infinies sont refus\['e]es ; les marques de retournement sont abandonn\['e]es avec un avertissement.
 .SH OPTIONS
 .TP
 .BR \-h ", " \-\-help
@@ -72,8 +74,12 @@ Am\[`e]ne l'\['e]chantillon le plus fort de la musique \[`a] ce niveau, de \-60 
 .TP
 .BI \-\-title " texte"
 Titre d'un MP3 (par d\['e]faut : le nom du morceau).
+.TP
+.BI \-\-layer " nom"
+La seule couche d'une carte \[`a] convertir.
 .SH NOMS DE FORMAT
 Lanc\['e] sous le nom \fIFORMAT\fBtoVTEX\fR (images) ou \fIFORMAT\fBtoVSND\fR (sons), par exemple \fBJPEGtoVTEX\fR, le programme lit l'entr\['e]e dans ce format, sauf indication contraire de \fB\-f\fR. \fBMIDtoTONE\fR, \fBMIDtoVSND\fR, \fBTONEtoVSND\fR, \fBTONEtoWAV\fR et \fBTONEtoMP3\fR disent aussi ce que devient une entr\['e]e musicale, sauf indication contraire de \fB\-\-to\fR.
+\fBTMXtoVMAP\fR lit une carte Tiled.
 .SH CODE DE RETOUR
 0 si toutes les entr\['e]es ont \['e]t\['e] converties, 1 sinon.
 .SH SEE ALSO

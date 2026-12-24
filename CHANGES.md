@@ -2,7 +2,15 @@
 
 The dated history of MEDIAtoVIRCON, newest first.
 
-The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261221-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261224-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+
+## 20261224-dev: Tiled maps (.tmx) to .vmap
+
+- **`.tmx` input** (`src/map.c`): a map drawn in Tiled gives one `LAYER.vmap` per tile layer, 32-bit little-endian words with no header, the files `tiled2vircon` writes; `MEDIAtoVIRCON map.tmx -o folder` takes the same arguments. Without `-o` they go beside the map; `-o name.vmap` writes one layer.
+- **`--layer <name>`**: the only layer to convert.
+- **Alias** `TMXtoVMAP`, installed and packaged.
+- Read by `src/tmx.c` (`inc/tmx.h`), the reader shared by the v32 tools: CSV, Base64 (plain, zlib, gzip) and XML layer data, layers in groups. FFmpeg takes no part.
+- Tests: map conversions and errors in `tests/run_tests.sh`.
 
 ## 20261221-dev: MP3 output, TONEtoWAV and TONEtoMP3
 
