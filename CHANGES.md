@@ -4,8 +4,14 @@ The dated history of MEDIAtoVIRCON, newest first.
 
 The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261225-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
 
-## 20261225-dev: V32SYNTH without clicks
+## 20261225-dev: V32SYNTH without clicks, a better MIDI import
 
+- **Fix: MIDI import kept too few instruments.** Lines were handed out in the order the notes came, so a busy file lost half
+  its notes and whole parts were heard only here and there. Now every MIDI channel has a line of its own while there are enough (drums and
+  a bass first), and inner notes of chords are what is left out. A tune that a file holds twice (channels 1 to 10 and 13 to 16, as made for
+  Windows 3.x) is imported once. New: 26 starting instruments instead of 9, of which only those used are written; channel volume, expression
+  and pedal; programs set in another track; notes held to the end of a track. Comments count the notes kept of each channel. A damaged
+  file could make the reader write outside its tables. Tests in `tests/run_tests.sh`.
 - **Fix: the renderer follows the new V32SYNTH player** (`src/v32synth.c`), so a `.tone` or MIDI file played into `.wav`, `.vsnd` or `.mp3` still sounds exactly like the cartridge. A note that began while another sounded, a note that ended in the middle of its wave, and a large step of a short envelope made the sound jump, which was heard as crackling (HULLABAHUE's music). The player now starts a note, and moves a voice whose volume takes a large step, where its wave is as high as what was heard last, and lets a finished note run to the end of its wave. For `sine`, `triangle`, `nestri` and the soft waves; `saw`, the pulses and the noises are made of jumps and play as before.
 - Tests: a sine with notes over notes in `tests/run_tests.sh`.
 

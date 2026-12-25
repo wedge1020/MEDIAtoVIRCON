@@ -98,6 +98,12 @@ cp n.mid n.dat
 check midi-content "$M" --to tone -o m.tone n.dat
 tail -n +2 n.tone >a.txt; tail -n +2 m.tone >b.txt; same a.txt b.txt && ok || bad midi-content-same
 check midi-grid "$M" --grid 4 --voices 1 -o g.tone n.mid
+# the same tune for large (channels 1, 10) and small synthesizers (13, 16), the flute set in another track
+printf 'MThd\000\000\000\006\000\001\000\002\000\140MTrk\000\000\000\007\000\300\111\000\377\057\000' >d.mid
+printf 'MTrk\000\000\000\044\000\220\074\144\000\231\044\144\000\234\074\144\000\237\044\144\140\200\074\000\000\211\044\000\000\214\074\000\000\217\044\000\000\377\057\000' >>d.mid
+check midi-double "$M" d.mid
+grep -q ': 2 of 2 notes, 2 lines' d.tone && grep -q '^# channels 13-16 are left out (2 notes)' d.tone && grep -q '1: @flute v12 o4 c4' d.tone \
+    && grep -q '2: @kick' d.tone && ok || { bad midi-double-text; cat d.tone; }
 printf 'tempo 150\ninstrument beep wave=square vol=0.5 adsr=0,4,0.5,4\nsong tune\n1: @beep o4 l4 c e g\nend\nsfx ding\n1: @beep o6 l16 c e\nend\n' >s.tone
 check tone "$M" s.tone
 first s.vsnd 12 >h.bin; is tone-header h.bin ${V32VSND}34da0000
