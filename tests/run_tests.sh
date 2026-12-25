@@ -123,6 +123,13 @@ deny too-long-bios "$M" --bios --loops 30 -o big.vsnd n.tone
 check identify-music "$M" --identify n.mid s.tone
 grep -q 'n.mid: mid music' log && grep -q 's.tone: tone music' log && ok || bad identify-music-text
 
+# no clicks: notes over notes, their volumes and their ends move a sine by no more than its own slope
+# (three stored samples a step at this pitch: 471)
+printf 'tempo 150\ninstrument p wave=sine vol=0.8 adsr=0,3,0.3,2\nsong tune\n1: @p o4 l16 c v7 e v15 g v3 c v15 r c\nend\n' >k.tone
+check no-clicks "$M" -o k.wav k.tone
+j=$(od -An -v -td2 -j44 k.wav | tr -s ' ' '\n' | awk 'NF { if (n++ % 2) next; d = $1 - p; if (d < 0) d = -d; if (d > m) m = d; p = $1 } END { print m + 0 }')
+[ "$j" -gt 100 ] && [ "$j" -lt 480 ] && ok || bad "no-clicks: a jump of $j"
+
 # --fade and --peak.  s.tone's song does not loop, so --fade leaves it alone
 check fade-oneshot "$M" --fade 2 -o f1.wav s.tone
 "$M" -o f0.wav s.tone >log 2>&1; same f0.wav f1.wav && ok || bad fade-oneshot-same

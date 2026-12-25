@@ -4,7 +4,7 @@
 
 Convertisseur multimédia tout-en-un pour la console virtuelle [Vircon32](https://www.vircon32.com) : les images deviennent des textures (`.vtex`), les sons des sons (`.vsnd`) et les fichiers MIDI des fichiers de tons V32SYNTH (`.tone`), qu'il sait aussi jouer en sons (`.vsnd`, `.wav`, `.mp3`) ; les cartes Tiled (`.tmx`) deviennent des fichiers de carte de tuiles (`.vmap`). Un compagnon communautaire de `png2vircon`, `wav2vircon` et `tiled2vircon`.
 
-`MEDIAtoVIRCON --version` affiche `20261224-dev`. La version est définie une seule fois, sous le nom `VERSION` dans `inc/MEDIAtoVIRCON.h` ; `make version VERSION=...` l'inscrit dans les pages de manuel, les README et `CHANGES.md`.
+`MEDIAtoVIRCON --version` affiche `20261225-dev`. La version est définie une seule fois, sous le nom `VERSION` dans `inc/MEDIAtoVIRCON.h` ; `make version VERSION=...` l'inscrit dans les pages de manuel, les README et `CHANGES.md`.
 
 ## Prérequis
 

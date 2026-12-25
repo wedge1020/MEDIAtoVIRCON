@@ -2,7 +2,12 @@
 
 The dated history of MEDIAtoVIRCON, newest first.
 
-The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261224-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261225-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+
+## 20261225-dev: V32SYNTH without clicks
+
+- **Fix: the renderer follows the new V32SYNTH player** (`src/v32synth.c`), so a `.tone` or MIDI file played into `.wav`, `.vsnd` or `.mp3` still sounds exactly like the cartridge. A note that began while another sounded, a note that ended in the middle of its wave, and a large step of a short envelope made the sound jump, which was heard as crackling (HULLABAHUE's music). The player now starts a note, and moves a voice whose volume takes a large step, where its wave is as high as what was heard last, and lets a finished note run to the end of its wave. For `sine`, `triangle`, `nestri` and the soft waves; `saw`, the pulses and the noises are made of jumps and play as before.
+- Tests: a sine with notes over notes in `tests/run_tests.sh`.
 
 ## 20261224-dev: Tiled maps (.tmx) to .vmap
 
