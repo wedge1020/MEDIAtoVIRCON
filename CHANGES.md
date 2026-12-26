@@ -2,7 +2,14 @@
 
 The dated history of MEDIAtoVIRCON, newest first.
 
-The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261225-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261226-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+
+## 20261226-dev: tempo changes of MIDI files
+
+- **MIDI import keeps tempo changes.** The first tempo of a file was used for the whole song. Now each line of the song has `t` commands at the places where
+  the file changes, on the grid and in whole BPM; a note or rest that goes on over a change is tied (`c4& t60 c4`). Before the first tempo of a file it is
+  120 BPM, as the MIDI standard says. A file with one tempo gives the same text as before. `src/v32synth.c`, the copy shared by the v32 tools (v32lua
+  20261226-dev). Test in `tests/run_tests.sh`.
 
 ## 20261225-dev: V32SYNTH without clicks, a better MIDI import
 

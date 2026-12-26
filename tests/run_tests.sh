@@ -97,6 +97,10 @@ grep -q '^tempo 120$' n.tone && grep -q '^song main loop$' n.tone && grep -q '@l
 cp n.mid n.dat
 check midi-content "$M" --to tone -o m.tone n.dat
 tail -n +2 n.tone >a.txt; tail -n +2 m.tone >b.txt; same a.txt b.txt && ok || bad midi-content-same
+# 120 BPM, and 60 in the middle of the note
+printf 'MThd\000\000\000\006\000\000\000\001\000\140MTrk\000\000\000\032\000\377\121\003\007\241\040\000\220\074\144\140\377\121\003\017\102\100\140\200\074\000\000\377\057\000' >t.mid
+check midi-tempo "$M" t.mid
+grep -q '^tempo 120$' t.tone && grep -q 'c4& t60 c4 ' t.tone && ok || { bad midi-tempo-text; cat t.tone; }
 check midi-grid "$M" --grid 4 --voices 1 -o g.tone n.mid
 # the same tune for large (channels 1, 10) and small synthesizers (13, 16), the flute set in another track
 printf 'MThd\000\000\000\006\000\001\000\002\000\140MTrk\000\000\000\007\000\300\111\000\377\057\000' >d.mid
