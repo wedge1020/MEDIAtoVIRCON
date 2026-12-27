@@ -2,7 +2,13 @@
 
 The dated history of MEDIAtoVIRCON, newest first.
 
-The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261226-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261227-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+
+## 20261227-dev: release check
+
+- Docs: the READMEs (English, Spanish, French) say that on Windows `-DM2V_INSTALL_DLLS=ON` has `cmake --install` put the DLLs
+  MEDIAtoVIRCON loads beside it (CMake 3.21 or later), for the CMake change of the Windows build. No change to the program;
+  `make test` 147 passed, `make mancheck` ok.
 
 ## 20261226-dev: tempo changes of MIDI files
 

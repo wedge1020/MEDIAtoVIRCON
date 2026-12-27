@@ -4,7 +4,7 @@
 
 All-in-one media converter for the [Vircon32](https://www.vircon32.com) fantasy console: images become textures (`.vtex`), sounds become sounds (`.vsnd`), and MIDI files become V32SYNTH tone files (`.tone`), which it can also play into sounds (`.vsnd`, `.wav`, `.mp3`); Tiled maps (`.tmx`) become tile map files (`.vmap`). A community companion to the stock `png2vircon`, `wav2vircon` and `tiled2vircon`.
 
-`MEDIAtoVIRCON --version` prints `20261226-dev`. The version is defined once, as `VERSION` in `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` stamps it into the man pages, the READMEs and `CHANGES.md`.
+`MEDIAtoVIRCON --version` prints `20261227-dev`. The version is defined once, as `VERSION` in `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` stamps it into the man pages, the READMEs and `CHANGES.md`.
 
 ## Requirements
 
@@ -114,6 +114,6 @@ Installed as symlinks (copies on Windows): `PNGtoVTEX`, `JPGtoVTEX`, `JPEGtoVTEX
 - 16-bit images keep the high byte of each sample. JPEG and lossy WebP colours can differ slightly from other decoders.
 - Animated WebP needs FFmpeg 9.0 or later.
 - Output rates other than 44100 Hz are allowed but warned about.
-- Windows: the program needs the FFmpeg DLLs, so run it from MSYS2 or put its `bin` directory on the `PATH`.
+- Windows: the program needs the FFmpeg DLLs, so run it from MSYS2 or put its `bin` directory on the `PATH`. Or configure with `-DM2V_INSTALL_DLLS=ON`: `cmake --install` then puts the DLLs it loads (FFmpeg's among them, none of Windows' own) beside it (CMake 3.21 or later). It is off by default because FFmpeg's build carries licence terms of its own.
 - MIDI files with SMPTE time are not read. A MIDI file's tempo changes become `t` commands in every line, in whole BPM and on the grid.
 - `-r` does not apply to music: V32SYNTH plays at 44100 Hz.

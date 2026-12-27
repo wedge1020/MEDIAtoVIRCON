@@ -4,7 +4,7 @@
 
 Conversor multimedia todo en uno para la consola virtual [Vircon32](https://www.vircon32.com): las imágenes pasan a texturas (`.vtex`), los sonidos a sonidos (`.vsnd`) y los archivos MIDI a archivos de tonos V32SYNTH (`.tone`), que también puede tocar en sonidos (`.vsnd`, `.wav`, `.mp3`); los mapas de Tiled (`.tmx`) pasan a archivos de mapa de tiles (`.vmap`). Un complemento comunitario de `png2vircon`, `wav2vircon` y `tiled2vircon`.
 
-`MEDIAtoVIRCON --version` imprime `20261226-dev`. La versión se define una sola vez, como `VERSION` en `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` la graba en las páginas de manual, los README y `CHANGES.md`.
+`MEDIAtoVIRCON --version` imprime `20261227-dev`. La versión se define una sola vez, como `VERSION` en `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` la graba en las páginas de manual, los README y `CHANGES.md`.
 
 ## Requisitos
 
@@ -114,6 +114,6 @@ Se instalan como enlaces simbólicos (copias en Windows): `PNGtoVTEX`, `JPGtoVTE
 - Las imágenes de 16 bits conservan el byte alto de cada muestra. Los colores de JPEG y WebP con pérdida pueden diferir ligeramente de otros decodificadores.
 - WebP animado requiere FFmpeg 9.0 o posterior.
 - Se admiten frecuencias distintas de 44100 Hz, con un aviso.
-- Windows: se necesitan las DLL de FFmpeg; ejecútelo desde MSYS2 o añada su directorio `bin` al `PATH`.
+- Windows: se necesitan las DLL de FFmpeg; ejecútelo desde MSYS2 o añada su directorio `bin` al `PATH`. O configure con `-DM2V_INSTALL_DLLS=ON`: `cmake --install` pone entonces a su lado las DLL que carga (las de FFmpeg entre ellas, ninguna de las del propio Windows; CMake 3.21 o posterior). Está desactivado por defecto porque la compilación de FFmpeg tiene sus propias condiciones de licencia.
 - No se leen archivos MIDI con tiempo SMPTE. Los cambios de tempo de un MIDI pasan a ser órdenes `t` en cada línea, en BPM enteros y ajustadas a la cuadrícula.
 - `-r` no se aplica a la música: V32SYNTH suena a 44100 Hz.

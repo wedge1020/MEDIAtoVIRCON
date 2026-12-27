@@ -4,7 +4,7 @@
 
 Convertisseur multimédia tout-en-un pour la console virtuelle [Vircon32](https://www.vircon32.com) : les images deviennent des textures (`.vtex`), les sons des sons (`.vsnd`) et les fichiers MIDI des fichiers de tons V32SYNTH (`.tone`), qu'il sait aussi jouer en sons (`.vsnd`, `.wav`, `.mp3`) ; les cartes Tiled (`.tmx`) deviennent des fichiers de carte de tuiles (`.vmap`). Un compagnon communautaire de `png2vircon`, `wav2vircon` et `tiled2vircon`.
 
-`MEDIAtoVIRCON --version` affiche `20261226-dev`. La version est définie une seule fois, sous le nom `VERSION` dans `inc/MEDIAtoVIRCON.h` ; `make version VERSION=...` l'inscrit dans les pages de manuel, les README et `CHANGES.md`.
+`MEDIAtoVIRCON --version` affiche `20261227-dev`. La version est définie une seule fois, sous le nom `VERSION` dans `inc/MEDIAtoVIRCON.h` ; `make version VERSION=...` l'inscrit dans les pages de manuel, les README et `CHANGES.md`.
 
 ## Prérequis
 
@@ -114,6 +114,6 @@ Installés comme liens symboliques (copies sous Windows) : `PNGtoVTEX`, `JPGtoVT
 - Les images 16 bits gardent l'octet de poids fort de chaque échantillon. Les couleurs JPEG et WebP avec perte peuvent différer légèrement d'autres décodeurs.
 - Le WebP animé nécessite FFmpeg 9.0 ou plus récent.
 - Les fréquences autres que 44100 Hz sont acceptées, avec un avertissement.
-- Windows : les DLL de FFmpeg sont nécessaires ; lancez le programme depuis MSYS2 ou ajoutez son dossier `bin` au `PATH`.
+- Windows : les DLL de FFmpeg sont nécessaires ; lancez le programme depuis MSYS2 ou ajoutez son dossier `bin` au `PATH`. Ou configurez avec `-DM2V_INSTALL_DLLS=ON` : `cmake --install` place alors à côté de lui les DLL qu'il charge (celles de FFmpeg comprises, aucune de celles de Windows ; CMake 3.21 ou plus récent). C'est désactivé par défaut, car la compilation de FFmpeg a ses propres conditions de licence.
 - Les fichiers MIDI en temps SMPTE ne sont pas lus. Les changements de tempo d’un MIDI deviennent des commandes `t` dans chaque ligne, en BPM entiers et calées sur la grille.
 - `-r` ne s'applique pas à la musique : V32SYNTH joue à 44100 Hz.
