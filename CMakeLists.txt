@@ -84,7 +84,21 @@ message(STATUS "Version: ${M2V_VERSION}")
 message(STATUS "FFmpeg: libavformat ${AV_libavformat_VERSION}, libswscale ${AV_libswscale_VERSION}")
 message(STATUS "Install prefix: ${CMAKE_INSTALL_PREFIX} (program in ${M2V_BINDIR})")
 
-install(TARGETS MEDIAtoVIRCON RUNTIME DESTINATION "${M2V_BINDIR}")
+option(M2V_INSTALL_DLLS "Windows: install the DLLs MEDIAtoVIRCON loads (FFmpeg's too) beside it" OFF)
+# On Windows the DLLs the programs load from the toolchain (none when they are
+# linked -static) are installed beside them: cmake/V32WindowsRuntime.cmake.
+# CMake does not do this when cross-compiling (from Linux, say).
+# Off by default: those are FFmpeg's, whose build carries licence terms of its own,
+# so MEDIAtoVIRCON runs from the MSYS2 environment instead (as the release zip does).
+# -DM2V_INSTALL_DLLS=ON copies them for a computer of your own.
+if(WIN32 AND NOT CMAKE_CROSSCOMPILING AND M2V_INSTALL_DLLS)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/V32WindowsRuntime.cmake")
+    install(TARGETS MEDIAtoVIRCON
+            RUNTIME_DEPENDENCIES ${V32_WINDOWS_RUNTIME_OPTIONS}
+            RUNTIME DESTINATION "${M2V_BINDIR}")
+else()
+    install(TARGETS MEDIAtoVIRCON RUNTIME DESTINATION "${M2V_BINDIR}")
+endif()
 set(M2V_ALIASES "PNGtoVTEX;JPGtoVTEX;JPEGtoVTEX;GIFtoVTEX;BMPtoVTEX;TGAtoVTEX;WAVtoVSND;MP3toVSND;OGGtoVSND;FLACtoVSND;M4AtoVSND;MIDtoTONE;MIDtoVSND;TONEtoVSND;TONEtoWAV;TONEtoMP3;TMXtoVMAP"
     CACHE STRING "Format-named aliases (<FMT>toVTEX, <FMT>toVSND)")
 foreach(alias IN LISTS M2V_ALIASES)

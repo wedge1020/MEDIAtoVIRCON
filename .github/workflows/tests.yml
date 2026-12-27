@@ -44,6 +44,22 @@ jobs:
             mingw-w64-ucrt-x86_64-ffmpeg
       - run: make && make test
       - run: cmake -S . -B build-cmake -G "MSYS Makefiles" && cmake --build build-cmake && ctest --test-dir build-cmake --output-on-failure
+      # cmake --install: by default MEDIAtoVIRCON alone (FFmpeg's DLLs stay with
+      # MSYS2); with -DM2V_INSTALL_DLLS=ON the DLLs it loads from UCRT64, FFmpeg's
+      # among them, and none of Windows' own (cmake/V32WindowsRuntime.cmake).
+      - name: CMake install, with and without the runtime DLLs
+        run: |
+          cmake --install build-cmake --prefix "$PWD/stage-plain"
+          [ -f stage-plain/v32tools/MEDIAtoVIRCON.exe ] || { echo "::error::MEDIAtoVIRCON.exe was not installed"; exit 1; }
+          if ls stage-plain/v32tools | grep -i -E '[.]dll$'; then echo "::error::DLLs were installed without M2V_INSTALL_DLLS"; exit 1; fi
+          cmake -S . -B build-cmake -DM2V_INSTALL_DLLS=ON
+          cmake --install build-cmake --prefix "$PWD/stage"
+          ls -l stage/v32tools
+          ls stage/v32tools | grep -i -E '^avcodec-[0-9]+[.]dll$' || { echo "::error::FFmpeg's avcodec DLL was not installed"; exit 1; }
+          if ls stage/v32tools | grep -i -E '^(kernel32|kernelbase|ntdll|ucrtbase|msvcrt|user32|gdi32|advapi32|shell32|ole32|ws2_32|api-ms-|ext-ms-).*[.]dll$'; then
+            echo "::error::a Windows system DLL was installed"; exit 1
+          fi
+          stage/v32tools/MEDIAtoVIRCON.exe --version
 
   openbsd:
     runs-on: ubuntu-latest
