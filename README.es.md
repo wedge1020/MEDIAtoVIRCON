@@ -4,7 +4,7 @@
 
 Conversor multimedia todo en uno para la consola virtual [Vircon32](https://www.vircon32.com): las imágenes pasan a texturas (`.vtex`), los sonidos a sonidos (`.vsnd`) y los archivos MIDI a archivos de tonos V32SYNTH (`.tone`), que también puede tocar en sonidos (`.vsnd`, `.wav`, `.mp3`); los mapas de Tiled (`.tmx`) pasan a archivos de mapa de tiles (`.vmap`). Un complemento comunitario de `png2vircon`, `wav2vircon` y `tiled2vircon`.
 
-`MEDIAtoVIRCON --version` imprime `20261227-dev`. La versión se define una sola vez, como `VERSION` en `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` la graba en las páginas de manual, los README y `CHANGES.md`.
+`MEDIAtoVIRCON --version` imprime `20261229-dev`. La versión se define una sola vez, como `VERSION` en `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` la graba en las páginas de manual, los README y `CHANGES.md`.
 
 ## Requisitos
 
@@ -98,7 +98,7 @@ Sin `--fade` ni `--peak`, los `.tone`, `.wav` y `.vsnd` son idénticos, byte a b
 
 ## Mapas de tiles
 
-Un mapa dibujado en Tiled pasa a ser un archivo `.vmap` por cada capa de tiles, con el nombre de la capa: palabras de 32 bits little-endian sin cabecera, fila por fila, cada una el id del tile menos el primer id del mapa (un hueco vacío y el tile 0 valen 0). Son los archivos que escribe `tiled2vircon`, y `MEDIAtoVIRCON map.tmx -o carpeta` admite los mismos argumentos; la carpeta debe existir. Sin `-o` los archivos quedan junto al mapa. `-o nombre.vmap` escribe una sola capa: la única, o la que nombra `--layer`. Varios mapas pueden compartir la carpeta de salida; que dos escriban el mismo archivo es un error. Los datos de la capa pueden ser CSV, Base64 (sin comprimir, zlib o gzip) o XML, y también se leen las capas dentro de grupos. Los mapas infinitos y zstd se rechazan; los tiles volteados o girados pierden esas marcas, con un aviso. FFmpeg no interviene.
+Un mapa dibujado en Tiled pasa a ser un archivo `.vmap` por cada capa de tiles, con el nombre de la capa: palabras de 32 bits little-endian sin cabecera, fila por fila, cada una el id del tile menos el primer id del mapa (un hueco vacío y el tile 0 valen 0). Son los archivos que escribe `tiled2vircon`, y `MEDIAtoVIRCON map.tmx -o carpeta` admite los mismos argumentos; la carpeta debe existir. Sin `-o` los archivos quedan junto al mapa. `-o nombre.vmap` escribe una sola capa: la única, o la que nombra `--layer`. Varios mapas pueden compartir la carpeta de salida; que dos escriban el mismo archivo es un error. Los datos de la capa pueden ser CSV, Base64 (sin comprimir, zlib o gzip) o XML, y también se leen las capas dentro de grupos. Los mapas infinitos y zstd se rechazan; los tiles volteados o girados pierden esas marcas, con un aviso. FFmpeg no interviene. Las directivas de mapa de tiles de los compiladores v32 (y de v32as) admiten un `.vmap` así, con su ancho en tiles.
 
 ## Alias por formato
 

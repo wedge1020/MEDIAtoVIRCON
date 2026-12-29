@@ -4,7 +4,7 @@
 
 All-in-one media converter for the [Vircon32](https://www.vircon32.com) fantasy console: images become textures (`.vtex`), sounds become sounds (`.vsnd`), and MIDI files become V32SYNTH tone files (`.tone`), which it can also play into sounds (`.vsnd`, `.wav`, `.mp3`); Tiled maps (`.tmx`) become tile map files (`.vmap`). A community companion to the stock `png2vircon`, `wav2vircon` and `tiled2vircon`.
 
-`MEDIAtoVIRCON --version` prints `20261227-dev`. The version is defined once, as `VERSION` in `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` stamps it into the man pages, the READMEs and `CHANGES.md`.
+`MEDIAtoVIRCON --version` prints `20261229-dev`. The version is defined once, as `VERSION` in `inc/MEDIAtoVIRCON.h`; `make version VERSION=...` stamps it into the man pages, the READMEs and `CHANGES.md`.
 
 ## Requirements
 
@@ -98,7 +98,7 @@ Without `--fade` and `--peak`, the `.tone`, `.wav` and `.vsnd` results are the s
 
 ## Tile maps
 
-A map drawn in Tiled becomes one `.vmap` file for each tile layer, named after the layer: 32-bit little-endian words with no header, row by row, each the tile's id minus the map's first id (an empty place and tile 0 are both 0). These are the files `tiled2vircon` writes, and `MEDIAtoVIRCON map.tmx -o folder` takes the same arguments; the folder must exist. Without `-o` the files go beside the map. `-o name.vmap` writes one layer: the only one, or the one `--layer` names. Several maps can share an output folder; two that would write the same file are an error. Layer data may be CSV, Base64 (plain, zlib or gzip) or XML, and layers inside groups are read too. Infinite maps and zstd are refused; flipped or turned tiles lose those marks, with a warning. FFmpeg takes no part.
+A map drawn in Tiled becomes one `.vmap` file for each tile layer, named after the layer: 32-bit little-endian words with no header, row by row, each the tile's id minus the map's first id (an empty place and tile 0 are both 0). These are the files `tiled2vircon` writes, and `MEDIAtoVIRCON map.tmx -o folder` takes the same arguments; the folder must exist. Without `-o` the files go beside the map. `-o name.vmap` writes one layer: the only one, or the one `--layer` names. Several maps can share an output folder; two that would write the same file are an error. Layer data may be CSV, Base64 (plain, zlib or gzip) or XML, and layers inside groups are read too. Infinite maps and zstd are refused; flipped or turned tiles lose those marks, with a warning. FFmpeg takes no part. The tile map directives of the v32 compilers (and of v32as) can name such a `.vmap`, with its width in tiles.
 
 ## Format-named aliases
 

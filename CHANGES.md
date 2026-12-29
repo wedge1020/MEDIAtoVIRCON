@@ -2,7 +2,13 @@
 
 The dated history of MEDIAtoVIRCON, newest first.
 
-The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261227-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261229-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+
+## 20261229-dev: the v32 compilers take .vmap files
+
+- The tile map directives of the v32 compilers and of v32as take a `.vmap` now, with its width in tiles; the READMEs
+  (English, Spanish, French) say so. The function that knows a `.vmap` by its name is the one in `src/tmx.c`, the reader the
+  v32 tools share; `src/map.c` had its own copy. No change to the program; `make test` 147 passed, `make mancheck` ok.
 
 ## 20261227-dev: release check
 

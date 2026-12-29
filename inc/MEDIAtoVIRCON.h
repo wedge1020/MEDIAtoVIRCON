@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define  VERSION  "20261227-dev"
+#define  VERSION  "20261229-dev"
 
 #define PROGNAME           "MEDIAtoVIRCON"
 #define V32_TEXTURE_SIDE   1024                   /* largest texture width/height */

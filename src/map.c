@@ -11,14 +11,6 @@
 static struct made { char *path; const char *from; } *made;
 static size_t nmade;
 
-static int vmap_name(const char *s)          /* does it end in .vmap, in any letter case? */
-{
-    size_t n = strlen(s);
-    if (n < 5) return 0;
-    for (int i = 0; i < 5; i++) if ((s[n - 5 + i] | (i ? 32 : 0)) != ".vmap"[i]) return 0;
-    return 1;
-}
-
 static int write_words(const char *path, const unsigned *w, size_t n)
 {
     FILE *f = open_utf8(path, "wb");
@@ -77,7 +69,7 @@ int convert_map(const char *in, const char *out, const options *o)
     int rc = 1, file = 0;
 
     if (out && is_folder(out)) { dir = out; dirlen = strlen(out); }
-    else if (out && vmap_name(out)) file = 1;
+    else if (out && vmap_named(out)) file = 1;
     else if (out) {
         diag("for a map, -o takes an existing folder or a .vmap file, not \"%s\"", out);
         return 1;

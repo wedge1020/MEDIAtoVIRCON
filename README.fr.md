@@ -4,7 +4,7 @@
 
 Convertisseur multimédia tout-en-un pour la console virtuelle [Vircon32](https://www.vircon32.com) : les images deviennent des textures (`.vtex`), les sons des sons (`.vsnd`) et les fichiers MIDI des fichiers de tons V32SYNTH (`.tone`), qu'il sait aussi jouer en sons (`.vsnd`, `.wav`, `.mp3`) ; les cartes Tiled (`.tmx`) deviennent des fichiers de carte de tuiles (`.vmap`). Un compagnon communautaire de `png2vircon`, `wav2vircon` et `tiled2vircon`.
 
-`MEDIAtoVIRCON --version` affiche `20261227-dev`. La version est définie une seule fois, sous le nom `VERSION` dans `inc/MEDIAtoVIRCON.h` ; `make version VERSION=...` l'inscrit dans les pages de manuel, les README et `CHANGES.md`.
+`MEDIAtoVIRCON --version` affiche `20261229-dev`. La version est définie une seule fois, sous le nom `VERSION` dans `inc/MEDIAtoVIRCON.h` ; `make version VERSION=...` l'inscrit dans les pages de manuel, les README et `CHANGES.md`.
 
 ## Prérequis
 
@@ -98,7 +98,7 @@ Sans `--fade` ni `--peak`, les `.tone`, `.wav` et `.vsnd` sont identiques, octet
 
 ## Cartes de tuiles
 
-Une carte dessinée dans Tiled devient un fichier `.vmap` par couche de tuiles, au nom de la couche : des mots de 32 bits petit-boutistes sans en-tête, rangée par rangée, chacun l'identifiant de la tuile moins le premier identifiant de la carte (une case vide et la tuile 0 valent 0). Ce sont les fichiers qu'écrit `tiled2vircon`, et `MEDIAtoVIRCON map.tmx -o dossier` prend les mêmes arguments ; le dossier doit exister. Sans `-o`, les fichiers sont placés à côté de la carte. `-o nom.vmap` écrit une seule couche : l'unique, ou celle que nomme `--layer`. Plusieurs cartes peuvent partager le dossier de sortie ; que deux d'entre elles écrivent le même fichier est une erreur. Les données de la couche peuvent être en CSV, en Base64 (brut, zlib ou gzip) ou en XML, et les couches dans des groupes sont lues aussi. Les cartes infinies et zstd sont refusées ; les tuiles retournées ou tournées perdent ces marques, avec un avertissement. FFmpeg n'intervient pas.
+Une carte dessinée dans Tiled devient un fichier `.vmap` par couche de tuiles, au nom de la couche : des mots de 32 bits petit-boutistes sans en-tête, rangée par rangée, chacun l'identifiant de la tuile moins le premier identifiant de la carte (une case vide et la tuile 0 valent 0). Ce sont les fichiers qu'écrit `tiled2vircon`, et `MEDIAtoVIRCON map.tmx -o dossier` prend les mêmes arguments ; le dossier doit exister. Sans `-o`, les fichiers sont placés à côté de la carte. `-o nom.vmap` écrit une seule couche : l'unique, ou celle que nomme `--layer`. Plusieurs cartes peuvent partager le dossier de sortie ; que deux d'entre elles écrivent le même fichier est une erreur. Les données de la couche peuvent être en CSV, en Base64 (brut, zlib ou gzip) ou en XML, et les couches dans des groupes sont lues aussi. Les cartes infinies et zstd sont refusées ; les tuiles retournées ou tournées perdent ces marques, avec un avertissement. FFmpeg n'intervient pas. Les directives de carte de tuiles des compilateurs v32 (et de v32as) acceptent un tel `.vmap`, avec sa largeur en tuiles.
 
 ## Alias par format
 
