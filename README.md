@@ -28,6 +28,12 @@ make test
 make install              # ~/bin;  make sysinstall -> /usr/local
 ```
 
+**Release zips on your own computer.** `make release-build` makes this system's release zip, tests it and puts it in
+`build/dist/`, as the release workflow does; `make release-upload` adds it to the release on GitHub, with its checksum
+(it asks first, and needs `gh`). This is for when GitHub has no Mac free: the workflow's macOS zips are optional. On a
+Mac, `MAC_ARCH=x86_64` or `arm64` makes the other kind; but Homebrew's libraries are of one kind, so make each zip on
+its kind of Mac. `make archive` copies these zips to `../` too.
+
 CMake:
 
 ```sh

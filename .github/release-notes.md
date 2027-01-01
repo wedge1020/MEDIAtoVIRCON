@@ -22,7 +22,7 @@ Pick the zip for your system: `MEDIAtoVIRCON-@VERSION@-<os>-<arch>.zip`.
 | System | Architectures |
 | --- | --- |
 | Windows | x86_64; arm64 when its (optional) build succeeded |
-| macOS | x86_64 (Intel), arm64 (Apple silicon) |
+| macOS | x86_64 (Intel), arm64 (Apple silicon), once they are built: GitHub does not always have a Mac free |
 | Linux | x86_64, arm64, armv7 and armv8 (Raspberry Pi) |
 | OpenBSD, Haiku | included when their (optional) builds succeeded |
 

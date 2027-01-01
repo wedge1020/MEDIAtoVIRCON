@@ -4,6 +4,15 @@ The dated history of MEDIAtoVIRCON, newest first.
 
 The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20270101-release`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
 
+## 20270101-release: release zips
+
+- **`make release-build`** makes this system's release zip in `build/dist`, from a copy of the sources, and tries it out; **`make release-upload`** puts it
+  into the release on GitHub with its checksum. Scripts: `scripts/release-build.sh`, `scripts/release-upload.sh`.
+- `make archive` copies this version's release zips from `build/dist` to `../` before it cleans.
+- Release workflow: the macOS zips are optional. They are made by a job of its own (`make release-build`) that the release does not wait for, and join the
+  release when GitHub had a Mac; `with_macos` turns it off. When something else fails, the release is still made, as a draft whose text says what is missing.
+- The macOS tests on every push are in a workflow of their own, `ci-macos.yml`.
+
 ## 20261229-dev: the v32 compilers take .vmap files
 
 - The tile map directives of the v32 compilers and of v32as take a `.vmap` now, with its width in tiles; the READMEs
