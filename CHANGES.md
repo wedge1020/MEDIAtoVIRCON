@@ -2,7 +2,7 @@
 
 The dated history of MEDIAtoVIRCON, newest first.
 
-The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20261229-dev`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
+The version string (`MEDIAtoVIRCON --version`, `VERSION` in `inc/MEDIAtoVIRCON.h`) is `20270101-release`; `make version VERSION=YYYYMMDD-status` stamps it everywhere it is written.
 
 ## 20261229-dev: the v32 compilers take .vmap files
 
